@@ -86,7 +86,10 @@ anywhere else.
 When the user asks for a milestone with a due date, or for a new date on one, send `due_on` as
 **noon UTC** on that day and read it back. GitHub keeps only the date, and a midnight-UTC timestamp
 can land on the day before: `2027-01-06T00:00:00Z` was stored as `2027-01-05T00:00:00Z`, while
-`2027-01-06T12:00:00Z` was stored as `2027-01-06T00:00:00Z`, the intended date.
+`2027-01-06T12:00:00Z` was stored as `2027-01-06T00:00:00Z`, the intended date. GitHub appears to
+cut the timestamp down to a date in a time zone west of UTC (probably US Pacific), where midnight
+UTC is still the previous evening. Noon UTC is the same calendar day everywhere from UTC-12 to
+UTC+11, so don't change it back to midnight or to a local time.
 
 ```bash
 gh api repos/<owner>/<repo>/milestones -f title="<title>" -f due_on="<YYYY-MM-DD>T12:00:00Z" \
