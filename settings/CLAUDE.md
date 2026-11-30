@@ -172,10 +172,12 @@ To make a new profile from an existing one without quitting Terminal:
 
 That's how `Tokyo Night Darker` was made from `Solarized Darker`.
 
-**Install the font before Terminal starts, or set it again after importing.** A `.terminal` file
-imported while Terminal is running, when its font was installed after Terminal started, comes in
-with no font at all. Terminal doesn't complain. Set the font afterwards with AppleScript
-(`set font name of settings set "…" to "MesloLGMNF-Regular"`, and `font size` to 12).
+**Quit and reopen Terminal after installing the font, before importing a `.terminal` file.** A
+profile imported while Terminal is running, when its font was installed after Terminal started,
+comes in with no font at all. Terminal doesn't complain. Installing the font with `brew` from
+Terminal is the usual way to get there. If it has already happened, set the font afterwards with
+AppleScript (`set font name of settings set "…" to "MesloLGMNF-Regular"`, and `font size` to the
+one in the `.terminal` file).
 
 ### Checking a profile against the repo
 
