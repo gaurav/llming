@@ -93,9 +93,10 @@ UTC+11, so don't change it back to midnight or to a local time.
 
 ```bash
 gh api repos/<owner>/<repo>/milestones -f title="<title>" -f due_on="<YYYY-MM-DD>T12:00:00Z" \
-  --jq '"\(.number) \(.title) \(.due_on)"'
-gh api -X PATCH repos/<owner>/<repo>/milestones/<N> -f due_on="<YYYY-MM-DD>T12:00:00Z" --jq .due_on
+  --jq '"\(.number) \(.title) \(.due_on[:10])"'
+gh api -X PATCH repos/<owner>/<repo>/milestones/<N> -f due_on="<YYYY-MM-DD>T12:00:00Z" --jq '.due_on[:10]'
 ```
 
-The returned `due_on` reads as midnight UTC on the stored date. If that isn't the date asked for,
-fix it before reporting the milestone as made.
+Check only the date part of the returned `due_on` (`.due_on[:10]` in jq) against the date asked
+for; don't read anything into the time of day it comes back with. If the date is wrong, don't
+retry with another time of day: stop and tell the user what you sent and what GitHub returned.
