@@ -224,6 +224,10 @@ window with it. To make it the default, go to Terminal ▸ Settings ▸ Profiles
 - **Colours in the prompt look slightly darker than their hex values**, e.g. `#546E7A` measured
   as RGB(72, 99, 110). It's still the same hue, so it isn't the 256-colour fallback. It's most
   likely macOS colour management or the inactive-window transparency.
+- **New windows can look blurry for about half a second** on a 1× (non-Retina) display. It
+  happens with every profile, so it isn't caused by these settings. See
+  [#55](https://github.com/gaurav/llming/issues/55) for what has been ruled out and what to try
+  next.
 
 ### Next steps
 
