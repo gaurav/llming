@@ -7,9 +7,10 @@ My [Claude Code](https://claude.com/claude-code) setup, in two files:
   effort level are running.
 - `user-CLAUDE.md`, the instructions I give Claude Code in every session on every machine: use
   several commits where they help; write PRs with the `pr-update` skill; open a PR only when I ask
-  for one, and always as a draft; leave merging a PR to me, after a human has reviewed it; and read
-  a page I will act on from the site or my browser save, never through a fetch proxy. Installed as
-  `~/.claude/CLAUDE.md`.
+  for one, and always as a draft; record a failed approach in the commit messages and, where
+  someone might try it again, in the code or docs as why the code is the way it is now; leave
+  merging a PR to me, after a human has reviewed it; and read a page I will act on from the site or
+  my browser save, never through a fetch proxy. Installed as `~/.claude/CLAUDE.md`.
 
 <!-- rumdl-disable MD013 -->
 
