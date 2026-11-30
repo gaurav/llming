@@ -80,3 +80,30 @@ in the past is not by itself worth mentioning — most are soft. What is worth m
 
 This is about due dates only. Anything else that looks wrong with a milestone, raise as you would
 anywhere else.
+
+## Writing a due date
+
+When the user asks for a milestone with a due date, or for a new date on one, send `due_on` as
+**noon UTC** on that day and read it back. GitHub keeps only the date, and a midnight-UTC timestamp
+can land on the day before: `2027-01-06T00:00:00Z` was stored as `2027-01-05T00:00:00Z`, while
+`2027-01-06T12:00:00Z` was stored as `2027-01-06T00:00:00Z`, the intended date. GitHub appears to
+cut the timestamp down to a date in a time zone west of UTC (probably US Pacific), where midnight
+UTC is still the previous evening. Noon UTC is the same calendar day everywhere from UTC-12 to
+UTC+11, so don't change it back to midnight or to a local time.
+
+```bash
+gh api repos/<owner>/<repo>/milestones -f title="<title>" -f due_on="<YYYY-MM-DD>T12:00:00Z" \
+  --jq '"\(.number) \(.title) \(.due_on[:10])"'
+gh api -X PATCH repos/<owner>/<repo>/milestones/<N> -f due_on="<YYYY-MM-DD>T12:00:00Z" --jq '.due_on[:10]'
+```
+
+Check only the date part of the returned `due_on` (`.due_on[:10]` in jq) against the date asked
+for; don't read anything into the time of day it comes back with. If the date is wrong, don't
+retry with another time of day: stop and tell the user what you sent and what GitHub returned.
+
+To remove a due date, send JSON `null` with `-F`, not an empty string with `-f`. The read-back
+should be `null`.
+
+```bash
+gh api -X PATCH repos/<owner>/<repo>/milestones/<N> -F due_on=null --jq .due_on
+```
