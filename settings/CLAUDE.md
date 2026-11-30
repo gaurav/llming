@@ -186,16 +186,13 @@ a profile, so an exported profile's bytes differ from the repo's even when every
 Decode the archives and compare those instead. Read Terminal's settings through
 `defaults export`, not from `~/Library/Preferences/com.apple.Terminal.plist`: right after an
 AppleScript change, the file on disk can still hold the old values while `cfprefsd` has the new
-ones. Run this from the repository root. It prints the name of each setting that differs, and
-nothing if the profile matches:
+ones. Run this from the repository root. It checks every profile in the repo, printing
+`profile: setting` for each setting that differs and nothing for a profile that matches. A profile
+the machine doesn't have is reported as not installed:
 
 ```bash
-P="Solarized Darker"   # the profile to check
-T=$(mktemp -d)
-defaults export com.apple.Terminal - \
-  | plutil -extract "Window Settings.$P" xml1 -o "$T/installed.terminal" -
-python3 - "settings/terminal-app/$P.terminal" "$T/installed.terminal" <<'EOF'
-import plistlib, sys
+python3 - settings/terminal-app/*.terminal <<'EOF'
+import pathlib, plistlib, subprocess, sys
 def tree(v):  # decode a keyed archive (colours, font) into plain values
     if not (isinstance(v, bytes) and v.startswith(b"bplist")):
         return v
@@ -206,15 +203,23 @@ def tree(v):  # decode a keyed archive (colours, font) into plain values
         if isinstance(x, list): return [r(y) for y in x]
         return x
     return r(a["$top"])
-repo, installed = (plistlib.load(open(p, "rb")) for p in sys.argv[1:])
-for k in sorted(repo.keys() | installed.keys()):
-    if tree(repo.get(k)) != tree(installed.get(k)):
-        print(k)
+out = subprocess.run(["defaults", "export", "com.apple.Terminal", "-"],
+                     capture_output=True, check=True).stdout
+profiles = plistlib.loads(out)["Window Settings"]
+for path in map(pathlib.Path, sys.argv[1:]):
+    installed = profiles.get(path.stem)
+    if installed is None:
+        print(f"{path.stem}: not installed")
+        continue
+    repo = plistlib.loads(path.read_bytes())
+    for k in sorted(repo.keys() | installed.keys()):
+        if tree(repo.get(k)) != tree(installed.get(k)):
+            print(f"{path.stem}: {k}")
 EOF
 ```
 
-`defaults read com.apple.Terminal "Default Window Settings"` (and `"Startup Window Settings"`)
-names the profile in use, which is the one to check.
+The profile is looked up in Python rather than with `plutil -extract`, whose key paths split on
+`.` and so can't name a profile with a dot in it.
 
 ## Vim
 
