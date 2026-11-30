@@ -16,6 +16,10 @@ try it again, also in the code or docs, so they don't go the same wrong way. In 
 phrase it as why the code is the way it is now ("throws rather than skipping, because…"), not as a
 story of what it once did: a reader skimming "skips empty rows (now throws)" takes the first half
 for a description of the code in front of them, and the history is already in the commit message.
+When the record needs more than a commit message holds (output, a small file, links to other issues
+or PRs), suggest an issue for it; when the attempt left code worth reading again, suggest keeping it
+as a closed, unmerged PR rather than deleting the branch. Link either from the commit message or
+comment so it can be found, and don't open one unasked.
 
 Don't merge a pull request that no human has reviewed: the merge is mine to make, after a review.
 Suggesting that two PRs be combined, so one long session can review both, is fine.
