@@ -100,3 +100,10 @@ gh api -X PATCH repos/<owner>/<repo>/milestones/<N> -f due_on="<YYYY-MM-DD>T12:0
 Check only the date part of the returned `due_on` (`.due_on[:10]` in jq) against the date asked
 for; don't read anything into the time of day it comes back with. If the date is wrong, don't
 retry with another time of day: stop and tell the user what you sent and what GitHub returned.
+
+To remove a due date, send JSON `null` with `-F`, not an empty string with `-f`. The read-back
+should be `null`.
+
+```bash
+gh api -X PATCH repos/<owner>/<repo>/milestones/<N> -F due_on=null --jq .due_on
+```
