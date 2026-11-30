@@ -11,8 +11,15 @@ it: the branch may end up folded into another PR, or stay a branch. When you do 
 as a **draft** (`gh pr create --draft`) and leave it one. I review every PR myself before marking
 it ready, so never run `gh pr ready`.
 
-An approach that was tried and failed belongs in the commit messages, or, if someone is likely to
-try it again, in the code or docs, so they don't go the same wrong way.
+An approach that was tried and failed belongs in the commit messages and, if someone is likely to
+try it again, also in the code or docs, so they don't go the same wrong way. In the code or docs,
+phrase it as why the code is the way it is now ("throws rather than skipping, because…"), not as a
+story of what it once did: a reader skimming "skips empty rows (now throws)" takes the first half
+for a description of the code in front of them, and the history is already in the commit message.
+When the record needs more than a commit message holds (output, a small file, links to other issues
+or PRs), suggest an issue for it; when the attempt left code worth reading again, suggest keeping it
+as a closed, unmerged PR rather than deleting the branch. Link either from the commit message or
+comment so it can be found, and don't open one unasked.
 
 Don't merge a pull request that no human has reviewed: the merge is mine to make, after a review.
 Suggesting that two PRs be combined, so one long session can review both, is fine.
