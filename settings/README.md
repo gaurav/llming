@@ -213,9 +213,11 @@ black (`#565F89`) and the selection (`#33467C`). Everything else was copied from
 
 ### Install
 
-Install MesloLGM Nerd Font (`brew install --cask font-meslo-lg-nerd-font`), then double-click a
-`.terminal` file. Terminal imports it and opens a window with it. To make it the default, go to
-Terminal ▸ Settings ▸ Profiles, select it, and click **Default**.
+Install MesloLGM Nerd Font (`brew install --cask font-meslo-lg-nerd-font`), then quit and reopen
+Terminal: a profile imported before Terminal has seen its font comes in with no font, and the
+prompt's icons show as boxes. Then double-click a `.terminal` file. Terminal imports it and opens a
+window with it. To make it the default, go to Terminal ▸ Settings ▸ Profiles, select it, and click
+**Default**.
 
 ### Known issues
 

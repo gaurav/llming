@@ -20,7 +20,7 @@ tool here, and before committing, diff the two:**
 | Claude Code | `settings/claude-code/user-CLAUDE.md` | `~/.claude/CLAUDE.md`            |
 | Git         | `settings/git/gitconfig`              | `~/.config/git/shared.gitconfig` |
 | Git         | `settings/git/gitignore`              | `~/.gitignore`                   |
-| Terminal    | `settings/terminal-app/*.terminal`    | Terminal's preferences (below)   |
+| Terminal    | `settings/terminal-app/*.terminal`    | Terminal's preferences, [not `diff`](#checking-a-profile-against-the-repo) |
 
 `diff -r settings/oh-my-posh ~/.config/oh-my-posh`, and so on. For each difference, ask the
 user which way it should go: bring the repo's version over, keep the machine's change only on that
@@ -129,11 +129,13 @@ hook itself, so no extra zsh code is needed for the transient prompt.
 ## Terminal.app
 
 The profile lives in `~/Library/Preferences/com.apple.Terminal.plist` under `Window Settings`.
-The `.terminal` file here is that one dictionary, extracted as it is:
+The `.terminal` file here is that one dictionary, extracted as it is. Read it through
+`defaults export`, not from the file, which can lag behind a change (see
+[Checking a profile](#checking-a-profile-against-the-repo)):
 
 ```bash
-plutil -extract "Window Settings.Solarized Darker" xml1 \
-  -o "settings/terminal-app/Solarized Darker.terminal" ~/Library/Preferences/com.apple.Terminal.plist
+defaults export com.apple.Terminal - | plutil -extract "Window Settings.Solarized Darker" xml1 \
+  -o "settings/terminal-app/Solarized Darker.terminal" -
 ```
 
 Re-export after every change and commit it. Colours and the font are keyed archives stored as
@@ -169,6 +171,55 @@ To make a new profile from an existing one without quitting Terminal:
    the bytes change but the values don't.
 
 That's how `Tokyo Night Darker` was made from `Solarized Darker`.
+
+**Quit and reopen Terminal after installing the font, before importing a `.terminal` file.** A
+profile imported while Terminal is running, when its font was installed after Terminal started,
+comes in with no font at all. Terminal doesn't complain. Installing the font with `brew` from
+Terminal is the usual way to get there. If it has already happened, set the font afterwards with
+AppleScript (`set font name of settings set "…" to "MesloLGMNF-Regular"`, and `font size` to the
+one in the `.terminal` file).
+
+### Checking a profile against the repo
+
+`diff` and `cmp` can't do it. Terminal re-encodes the colour and font archives whenever it stores
+a profile, so an exported profile's bytes differ from the repo's even when every value matches.
+Decode the archives and compare those instead. Read Terminal's settings through
+`defaults export`, not from `~/Library/Preferences/com.apple.Terminal.plist`: right after an
+AppleScript change, the file on disk can still hold the old values while `cfprefsd` has the new
+ones. Run this from the repository root. It checks every profile in the repo, printing
+`profile: setting` for each setting that differs and nothing for a profile that matches. A profile
+the machine doesn't have is reported as not installed:
+
+```bash
+python3 - settings/terminal-app/*.terminal <<'EOF'
+import pathlib, plistlib, subprocess, sys
+def tree(v):  # decode a keyed archive (colours, font) into plain values
+    if not (isinstance(v, bytes) and v.startswith(b"bplist")):
+        return v
+    a = plistlib.loads(v)
+    def r(x):
+        if isinstance(x, plistlib.UID): return r(a["$objects"][x.data])
+        if isinstance(x, dict): return {k: r(y) for k, y in x.items()}
+        if isinstance(x, list): return [r(y) for y in x]
+        return x
+    return r(a["$top"])
+out = subprocess.run(["defaults", "export", "com.apple.Terminal", "-"],
+                     capture_output=True, check=True).stdout
+profiles = plistlib.loads(out)["Window Settings"]
+for path in map(pathlib.Path, sys.argv[1:]):
+    installed = profiles.get(path.stem)
+    if installed is None:
+        print(f"{path.stem}: not installed")
+        continue
+    repo = plistlib.loads(path.read_bytes())
+    for k in sorted(repo.keys() | installed.keys()):
+        if tree(repo.get(k)) != tree(installed.get(k)):
+            print(f"{path.stem}: {k}")
+EOF
+```
+
+The profile is looked up in Python rather than with `plutil -extract`, whose key paths split on
+`.` and so can't name a profile with a dot in it.
 
 ## Vim
 
