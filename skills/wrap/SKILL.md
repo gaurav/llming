@@ -118,6 +118,10 @@ after committing before reporting any unpushed count below.
 Invoking this skill is authorization to commit and push **the work of this session**:
 
 - Commit the session's outstanding changes, following the repo's commit conventions, and push.
+- **Never stage a secret** — `.env`, `*.pem`, `id_rsa`/`id_ed25519`, `.netrc`, `token.json`,
+  `client_secret*.json`, `credentials*`, or any file you can't tell is free of one. Stage files by
+  name rather than `git add -A`, so one can't slip in. A secret showing as untracked (`??`) rather
+  than ignored is one commit away from GitHub: say so and ask before adding it to `.gitignore`.
 - **Anything not from this session** — stray edits, unrelated files, a dirty tree you didn't cause —
   gets reported and left alone. Ask before touching it.
 - **Never push to `main` or the repo's default branch without asking**, even for session work. Say
@@ -154,6 +158,16 @@ line, not thousands; `--untracked-files=normal` keeps it that way when the user'
 second command runs from there. List the files inside only the folders the work used. Look in the
 session's scratch directory too, which no `git` command sees. Leave out what plainly rebuilds itself
 (`.venv/`, `__pycache__/`, build output).
+
+Leave secrets out as well: anything matching the list under "Never stage a secret" above, and any
+file you can't tell is free of one — ask the user about those rather than guess. Nothing rebuilds a
+secret, yet the steps below would ask the user to copy it to Dropbox or the cluster, which spreads
+it; the user moves those their own way. Don't open it either: whatever you read lands in the
+Claude Code session logs, so the secret would end up there too. Check only that the tool's README
+says how to make a new one, such as an `env.default` to copy and where each value comes from. If
+it doesn't and an `env.default` exists, add that line to the README. If there's no `env.default`,
+you can't write one without opening the secret, so ask the user for the variable names and where
+each value comes from instead.
 
 For each file that's left:
 
