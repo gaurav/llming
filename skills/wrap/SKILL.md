@@ -51,6 +51,10 @@ and the push that got the branch into this state was the *previous* run's. That 
 nobody left to notice it: this run has nothing to make stale, so it says nothing, and the run that
 did make it stale has ended. Ask the shallow question anyway before section 4.
 
+**So does section 3's last part, what a push doesn't carry.** A clean tree and level branches say
+nothing about gitignored files, and those are what it looks for. With no work from this session to
+start from, look for the files that the branch's recent commits and the repo's docs cite.
+
 A clean tree does **not** prove there is nothing owed, so do not over-apply this:
 
 - A lesson or a test can still be missing from work that was already committed — by hand, or by
@@ -129,6 +133,45 @@ the body still describe what the branch now contains? One line if not, naming th
 against the change is `pr-update`'s Steps 3–5, it is a more careful pass than there is time for
 here, and doing it badly at the end of a session is worse than saying it needs doing. No PR on the
 branch means skip this silently — plenty of work never gets one.
+
+### What a push doesn't carry
+
+The user may work on several computers, and only what is pushed reaches the others. Before they
+leave this one, find the files the work relies on that will stay behind: a cited count, a run's
+output, a one-off download. The work is this session's, or, when step 0 skipped sections 1–3, what
+the branch's recent commits and the repo's docs cite.
+
+```bash
+git status --porcelain --ignored --untracked-files=normal   # `!!` = ignored, `??` = untracked
+# the files inside one `!!` folder; pass the path exactly as the line above printed it
+git -C "$(git rev-parse --show-toplevel)" \
+  ls-files --others --ignored --exclude-standard -- tool/data/
+```
+
+The first command lists an ignored folder as a single line (`!! tool/data/`), so `.venv/` costs one
+line, not thousands; `--untracked-files=normal` keeps it that way when the user's
+`status.showUntrackedFiles` is `all`. Its paths are relative to the repo root, which is why the
+second command runs from there. List the files inside only the folders the work used. Look in the
+session's scratch directory too, which no `git` command sees. Leave out what plainly rebuilds itself
+(`.venv/`, `__pycache__/`, build output).
+
+For each file that's left:
+
+- **A committed script rebuilds it**: check that whatever cites the file says how to run that
+  script, and add the line if not.
+- **Nothing rebuilds it**: say that it won't reach the other computers, and ask the user to copy it
+  to the HPC cluster or their Dropbox. Never read or write either yourself, even though Dropbox is a
+  folder on the local disk. Once it's copied, record beside whatever cites the file which computer
+  it was made on and where it went: a path on the cluster, or a path *inside* Dropbox, since the
+  Dropbox folder sits in a different place on each computer. Name the computer as the user named it
+  (`scutil --get ComputerName` on a Mac; elsewhere, ask the user what they call it), not by
+  `hostname`, which can change with the network.
+- **In a repository shared with other people**, a path in the user's Dropbox or on their cluster
+  account means nothing to them, so ask where such a file should go instead.
+
+Commit and push any line this adds. The push rules above hold even when step 0 skipped the rest of
+this section: never push to the default branch without asking, and ask before creating an upstream.
+If nothing is left, say so in one line.
 
 ## 4. Suggest follow-up issues
 

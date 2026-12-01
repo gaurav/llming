@@ -20,7 +20,8 @@ isn't recoverable from the skill itself.
   the diff each round, and moves anything durable into the repo so the description stays short.
   Opens the PR, as a draft, when I ask for one.
 - **wrap** — gets what the agent has worked out into the repo before the session is wiped, and
-  checks first whether a previous run already did.
+  checks first whether a previous run already did. Also flags files that won't reach my other
+  computers.
 
 ## copilot-review
 
@@ -324,6 +325,14 @@ so the skill now looks at the tree and the branches first and says what it found
 evidence rather than a verdict, because a clean tree genuinely doesn't prove nothing is owed: the
 work may have been committed by hand, or by an earlier run that recorded no lesson. I'd rather be
 told "clean tree, nothing unpushed" and make that call myself.
+
+The check on what a push doesn't carry came from working on several computers. My global
+instructions already say that only what is pushed reaches the others. What to do about a gitignored
+file that can't easily be rebuilt only matters at the moment of leaving a computer: ask me to copy
+it to the HPC cluster or Dropbox, and record which computer it came from. So that lives here rather
+than in instructions loaded on every turn. Claude Code never touches either place itself; Dropbox
+is a local folder, so that is a rule rather than a missing permission. The computer is named by
+`scutil --get ComputerName` because `hostname` on a Mac can change with the network.
 
 ## Where pr-update, wrap and copilot-review overlap
 
