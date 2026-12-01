@@ -135,9 +135,9 @@ branch means skip this silently — plenty of work never gets one.
 
 ### What a push doesn't carry
 
-The user works on several computers, and only what is pushed reaches the others. Before they leave
-this one, find the files the session's work relies on that will stay behind: a cited count, a run's
-output, a one-off download.
+The user may work on several computers, and only what is pushed reaches the others. Before they
+leave this one, find the files the session's work relies on that will stay behind: a cited count, a
+run's output, a one-off download.
 
 ```bash
 git status --porcelain --ignored             # `!!` = ignored, `??` = untracked
