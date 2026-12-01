@@ -17,8 +17,8 @@ My [Claude Code](https://claude.com/claude-code) setup, in two files:
   default branch), asking first in a repository I don't own. It writes every repository for someone
   other than me, even a private one only I use, saying only what holds in any clone; commits and
   pushes the script that rebuilds a file a document relies on, says how to run it, and asks first if
-  that script belongs in another repository; and reports a missing file as perhaps on another
-  computer rather than lost. Installed as `~/.claude/CLAUDE.md`.
+  that script belongs in another repository or this one isn't mine; and reports a missing file as
+  perhaps on another computer rather than lost. Installed as `~/.claude/CLAUDE.md`.
 
 <!-- rumdl-disable MD013 -->
 

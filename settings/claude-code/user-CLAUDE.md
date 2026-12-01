@@ -38,7 +38,8 @@ only I use for now. Write only what is true for anyone who clones it: "running `
 to `data/run/`" is fine; "the output is in `data/run/`" is not. When a note, a document or a pull
 request relies on a file that was built locally (a count, a list, a benchmark), commit and push the
 script that rebuilds it, and say beside the claim how to run it. If the script belongs in a
-repository other than the one we are working in, ask me before committing there. When something that
+repository other than the one we are working in, or this one isn't mine, ask me before committing
+it: a script of mine doesn't belong in someone else's project unasked. When something that
 should be here is missing, it may be on another computer, so say what is missing and how to rebuild
 it rather than assuming it was lost.
 
