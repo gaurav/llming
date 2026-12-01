@@ -118,6 +118,10 @@ after committing before reporting any unpushed count below.
 Invoking this skill is authorization to commit and push **the work of this session**:
 
 - Commit the session's outstanding changes, following the repo's commit conventions, and push.
+- **Never stage a secret** — `.env`, `*.pem`, `id_rsa`/`id_ed25519`, `.netrc`, `token.json`,
+  `client_secret*.json`, `credentials*`, or any file you can't tell is free of one. Stage files by
+  name rather than `git add -A`, so one can't slip in. A secret showing as untracked (`??`) rather
+  than ignored is one commit away from GitHub: say so and ask before adding it to `.gitignore`.
 - **Anything not from this session** — stray edits, unrelated files, a dirty tree you didn't cause —
   gets reported and left alone. Ask before touching it.
 - **Never push to `main` or the repo's default branch without asking**, even for session work. Say
