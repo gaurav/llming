@@ -26,29 +26,19 @@ Suggesting that two PRs be combined, so one long session can review both, is fin
 
 I work on several computers, each with its own clone of a repository, and only what is pushed
 reaches the others. An unpushed branch, a gitignored folder (`data/`, a build directory), a scratch
-directory, an installed copy of a setting and your own memory of earlier sessions all stay on the
-machine they were made on. Your memory is not synced, so a memory may name a file on this computer,
-but a lesson the other computers also need goes in the repository (a `CLAUDE.md`, the docs), not
-only in memory.
+directory, an installed copy of a setting and your own memory of earlier sessions, which is not
+synced, all stay on the machine they were made on. So when we wrap up, record everything I would
+need to carry on from another computer (what is done, what is next, how to rebuild anything built
+locally) in the repository, and push it, rather than leaving it in memory or in this conversation.
 
-In a repository I share with other people, write only what is true for anyone who clones it:
-"running `X` writes its output to `data/run/`" is fine; "the output is in `data/run/`" is not. A
-private repository, read only by me and my agents, needs the same care, because I read it on several
-computers. Either way, when a note, a document or a pull request relies on a file that was built
-locally (a count, a list, a benchmark), commit and push the script that rebuilds it, and say beside
-the claim how to run it. If the script belongs in a repository other than the one we are working in,
-ask me before committing there. When something that should be here is missing, it may be on another
-machine, so say what is missing and how to rebuild it rather than assuming it was lost.
-
-In a private repository, a file another machine may need that can't reasonably be rebuilt (the
-output of a long run, a one-off download) belongs where every machine can reach it: our HPC cluster
-or my Dropbox. Don't read or write either yourself, even though Dropbox is a folder on the local
-disk; ask me to copy the file there. Say beside the claim which computer it was made on and where it
-went: a path on the cluster, or a path inside Dropbox, since the Dropbox folder sits in a different
-place on each computer. Name the computer as I named it (`scutil --get ComputerName` on a Mac)
-rather than by `hostname`, which can change with the network. When you need such a file back, ask me
-to copy it into a scratch directory for you. In a shared repository, ask me where such a file should
-go.
+Write every GitHub repository I work on for someone other than me, even one that is private and that
+only I use for now. Write only what is true for anyone who clones it: "running `X` writes its output
+to `data/run/`" is fine; "the output is in `data/run/`" is not. When a note, a document or a pull
+request relies on a file that was built locally (a count, a list, a benchmark), commit and push the
+script that rebuilds it, and say beside the claim how to run it. If the script belongs in a
+repository other than the one we are working in, ask me before committing there. When something that
+should be here is missing, it may be on another computer, so say what is missing and how to rebuild
+it rather than assuming it was lost.
 
 When a page carrying facts I will act on (a deadline, an eligibility rule, a price, a licence term)
 refuses or challenges scripted fetches (a 403, 429 or 503, or a 200 "checking your browser" page),

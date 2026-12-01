@@ -12,13 +12,12 @@ My [Claude Code](https://claude.com/claude-code) setup, in two files:
   closed PR for anything a commit message can't hold; leave merging a PR to me, after a human has
   reviewed it; and read a page I will act on from the site or my browser save, never through a fetch
   proxy. Because I work on several computers, Claude Code also treats anything not pushed, and its
-  own memory, as missing from the others. So it puts a lesson they need in the repository, not only
-  in memory; writes only what holds in every clone, shared or private; commits and pushes the script
+  own memory, as missing from the others: when we wrap up, it records in the repository and pushes
+  everything I'd need to carry on elsewhere. It writes every repository for someone other than me,
+  even a private one only I use, saying only what holds in any clone; commits and pushes the script
   that rebuilds a file a document relies on, says how to run it, and asks first if that script
-  belongs in another repository; in a private repository, asks me to copy a file that can't easily
-  be rebuilt to the HPC cluster or Dropbox, which it never touches itself, naming the computer the
-  file came from; and reports a missing file as perhaps on another machine rather than lost.
-  Installed as `~/.claude/CLAUDE.md`.
+  belongs in another repository; and reports a missing file as perhaps on another computer rather
+  than lost. Installed as `~/.claude/CLAUDE.md`.
 
 <!-- rumdl-disable MD013 -->
 
