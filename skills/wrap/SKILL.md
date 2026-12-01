@@ -155,6 +155,11 @@ second command runs from there. List the files inside only the folders the work 
 session's scratch directory too, which no `git` command sees. Leave out what plainly rebuilds itself
 (`.venv/`, `__pycache__/`, build output).
 
+Leave secrets out as well: `.env`, a credentials file, a key. Nothing rebuilds one, yet the steps
+below would have it copied to Dropbox or the cluster, which spreads it; the user moves those their
+own way. Don't open it either. Check only that the repo says how to make a new one, such as an
+`env.default` to copy and where its values come from, and add that line if it's missing.
+
 For each file that's left:
 
 - **A committed script rebuilds it**: check that whatever cites the file says how to run that
