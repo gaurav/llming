@@ -31,7 +31,9 @@ synced, all stay on the machine they were made on. So when we wrap up, record ev
 need to carry on from another computer (what is done, what is next, how to rebuild anything built
 locally) in the repository, rather than leaving it in memory or in this conversation, and push it.
 Push to the branch we are working on, or to a new branch if that is the default one, and ask me
-before pushing to a repository I don't own.
+before pushing to a repository I don't own. What is done and what is next go in the commit messages,
+or the pull request description if there is one, not in a README or `CLAUDE.md`: those describe the
+code as it is now, and a progress note there goes stale. Suggest an issue for anything longer.
 
 Write every GitHub repository I work on for someone other than me, even one that is private and that
 only I use for now. Write only what is true for anyone who clones it: "running `X` writes its output
