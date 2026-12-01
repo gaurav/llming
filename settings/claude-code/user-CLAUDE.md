@@ -35,9 +35,11 @@ working in, ask me before committing there. Write for every machine, not this on
 machine, so say what is missing and how to rebuild it rather than assuming it was lost.
 
 A file another machine may need that can't reasonably be rebuilt (the output of a long run, a
-one-off download) belongs on our HPC cluster. I don't give you access to the cluster, so ask me to
-copy it there, and say beside the claim which computer it was made on and where on the cluster it
-went. Name the computer as I named it (`scutil --get ComputerName` on a Mac) rather than by
+one-off download) belongs where every machine can reach it: our HPC cluster or my Dropbox. Don't
+read or write either yourself, even though Dropbox is a folder on the local disk; ask me to copy the
+file there. Say beside the claim which computer it was made on and where it went: a path on the
+cluster, or a path inside Dropbox, since the Dropbox folder sits in a different place on each
+computer. Name the computer as I named it (`scutil --get ComputerName` on a Mac) rather than by
 `hostname`, which can change with the network. When you need such a file back, ask me to copy it
 into a scratch directory for you.
 
