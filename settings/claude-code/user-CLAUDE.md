@@ -30,10 +30,10 @@ directory, an installed copy of a setting and your own memory of earlier session
 synced, all stay on the machine they were made on. So when we wrap up, record everything I would
 need to carry on from another computer (what is done, what is next, how to rebuild anything built
 locally) in the repository, rather than leaving it in memory or in this conversation, and push it to
-whichever branch or PR we are working on, asking my permission if necessary. What is done and what
-is next go in the commit messages, or the pull request description if there is one, not in a README
-or `CLAUDE.md`: those describe the code as it is now, and a progress note there goes stale. Suggest
-an issue for anything longer. A fact true only on this computer (where a folder lives here, a tool
+the branch we are working on, never straight to the default branch. What is done and what is next go
+in the commit messages, or the pull request description if there is one, not in a README or
+`CLAUDE.md`: those describe the code as it is now, and a progress note there goes stale. Suggest an
+issue for anything longer. A fact true only on this computer (where a folder lives here, a tool
 installed only here) is the exception: it belongs in memory, since the repository says only what
 holds in every clone.
 
