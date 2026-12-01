@@ -24,6 +24,16 @@ comment so it can be found, and don't open one unasked.
 Don't merge a pull request that no human has reviewed: the merge is mine to make, after a review.
 Suggesting that two PRs be combined, so one long session can review both, is fine.
 
+I work on several computers, each with its own clone of a repository. Only what is pushed reaches
+the others. An unpushed branch, a gitignored folder (`data/`, a build directory), a scratch
+directory, an installed copy of a setting and your own memory of earlier sessions all stay on the
+machine they were made on. So when a note, a document or a pull request relies on a file that was
+built locally (a count, a list, a benchmark), commit the script that rebuilds it, in whichever
+repository that code belongs, and say beside the claim how to run it. Write for every machine, not
+this one: "the file is in `data/`" is true on one of them. When something that should be here is
+missing, it may be on another machine, so say what is missing and how to rebuild it rather than
+assuming it was lost.
+
 When a page carrying facts I will act on (a deadline, an eligibility rule, a price, a licence term)
 refuses or challenges scripted fetches (a 403, 429 or 503, or a 200 "checking your browser" page),
 try it directly once, then ask me to save it from my browser and read that copy. Don't route such

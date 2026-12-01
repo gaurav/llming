@@ -10,8 +10,9 @@ My [Claude Code](https://claude.com/claude-code) setup, in two files:
   for one, and always as a draft; record a failed approach in the commit messages and, where
   someone might try it again, in the code or docs as why the code is the way it is now, with an
   issue or a closed PR for anything a commit message can't hold; leave merging a PR to me, after a
-  human has reviewed it; and read a page I will act on from the site or my browser save, never
-  through a fetch proxy. Installed as `~/.claude/CLAUDE.md`.
+  human has reviewed it; treat anything not pushed as missing from my other computers, and commit
+  the script that rebuilds a file a document relies on; and read a page I will act on from the site
+  or my browser save, never through a fetch proxy. Installed as `~/.claude/CLAUDE.md`.
 
 <!-- rumdl-disable MD013 -->
 
