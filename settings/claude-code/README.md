@@ -10,13 +10,15 @@ My [Claude Code](https://claude.com/claude-code) setup, in two files:
   for one, and always as a draft; record a failed approach in the commit messages and, where someone
   might try it again, in the code or docs as why the code is the way it is now, with an issue or a
   closed PR for anything a commit message can't hold; leave merging a PR to me, after a human has
-  reviewed it; treat anything not pushed as missing from my other computers: commit and push the
-  script that rebuilds a file a document relies on (asking first if it belongs in another
-  repository), say how to run it, ask me to copy a file that can't easily be rebuilt to the HPC
-  cluster or Dropbox (Claude Code touches neither itself), naming the computer it came from, and
-  report a missing file as perhaps on another machine rather than lost; and read a page I will act
-  on from the site or my browser save, never through a fetch proxy. Installed as
-  `~/.claude/CLAUDE.md`.
+  reviewed it; and read a page I will act on from the site or my browser save, never through a fetch
+  proxy. Because I work on several computers, Claude Code also treats anything not pushed, and its
+  own memory, as missing from the others. So it puts a lesson they need in the repository, not only
+  in memory; writes only what holds in every clone, shared or private; commits and pushes the script
+  that rebuilds a file a document relies on, says how to run it, and asks first if that script
+  belongs in another repository; in a private repository, asks me to copy a file that can't easily
+  be rebuilt to the HPC cluster or Dropbox, which it never touches itself, naming the computer the
+  file came from; and reports a missing file as perhaps on another machine rather than lost.
+  Installed as `~/.claude/CLAUDE.md`.
 
 <!-- rumdl-disable MD013 -->
 
