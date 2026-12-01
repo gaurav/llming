@@ -12,9 +12,10 @@ My [Claude Code](https://claude.com/claude-code) setup, in two files:
   closed PR for anything a commit message can't hold; leave merging a PR to me, after a human has
   reviewed it; treat anything not pushed as missing from my other computers: commit and push the
   script that rebuilds a file a document relies on (asking first if it belongs in another
-  repository), say how to run it, and report a missing file as perhaps on another machine rather
-  than lost; and read a page I will act on from the site or my browser save, never through a fetch
-  proxy. Installed as `~/.claude/CLAUDE.md`.
+  repository), say how to run it, ask me to copy a file that can't easily be rebuilt to the HPC
+  cluster (Claude Code has no access of its own), naming the computer it came from, and report a
+  missing file as perhaps on another machine rather than lost; and read a page I will act on from
+  the site or my browser save, never through a fetch proxy. Installed as `~/.claude/CLAUDE.md`.
 
 <!-- rumdl-disable MD013 -->
 

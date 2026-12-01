@@ -34,6 +34,13 @@ working in, ask me before committing there. Write for every machine, not this on
 `data/`" is true on one of them. When something that should be here is missing, it may be on another
 machine, so say what is missing and how to rebuild it rather than assuming it was lost.
 
+A file another machine may need that can't reasonably be rebuilt (the output of a long run, a
+one-off download) belongs on our HPC cluster. I don't give you access to the cluster, so ask me to
+copy it there, and say beside the claim which computer it was made on and where on the cluster it
+went. Name the computer as I named it (`scutil --get ComputerName` on a Mac) rather than by
+`hostname`, which can change with the network. When you need such a file back, ask me to copy it
+into a scratch directory for you.
+
 When a page carrying facts I will act on (a deadline, an eligibility rule, a price, a licence term)
 refuses or challenges scripted fetches (a 403, 429 or 503, or a 200 "checking your browser" page),
 try it directly once, then ask me to save it from my browser and read that copy. Don't route such
