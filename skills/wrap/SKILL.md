@@ -162,7 +162,8 @@ session's scratch directory too, which no `git` command sees. Leave out what pla
 Leave secrets out as well: anything matching the list under "Never stage a secret" above, and any
 file you can't tell is free of one — ask the user about those rather than guess. Nothing rebuilds a
 secret, yet the steps below would ask the user to copy it to Dropbox or the cluster, which spreads
-it; the user moves those their own way. Don't open it either. Check only that the tool's README
+it; the user moves those their own way. Don't open it either: whatever you read lands in the
+Claude Code session logs, so the secret would end up there too. Check only that the tool's README
 says how to make a new one, such as an `env.default` to copy and where each value comes from. If
 it doesn't and an `env.default` exists, add that line to the README. If there's no `env.default`,
 you can't write one without opening the secret, so ask the user for the variable names and where
