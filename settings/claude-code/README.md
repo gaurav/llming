@@ -18,9 +18,9 @@ My [Claude Code](https://claude.com/claude-code) setup, in two files:
   commit messages or the PR description, never a README or `CLAUDE.md`. Only a fact true on that one
   computer stays in its memory. It writes every repository for someone other than me, even a private
   one only I use, saying only what holds in any clone; commits and pushes the script that rebuilds a
-  file a document relies on, says how to run it, and asks first if that script belongs in another
-  repository or this one isn't mine; and reports a missing file as perhaps on another computer
-  rather than lost. Installed as `~/.claude/CLAUDE.md`.
+  file a note, document or PR relies on, says how to run it, and asks first if that script belongs
+  in another repository or this one isn't mine; and reports a missing file as perhaps on another
+  computer rather than lost. Installed as `~/.claude/CLAUDE.md`.
 
 <!-- rumdl-disable MD013 -->
 
