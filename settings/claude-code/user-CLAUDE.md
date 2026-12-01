@@ -24,6 +24,31 @@ comment so it can be found, and don't open one unasked.
 Don't merge a pull request that no human has reviewed: the merge is mine to make, after a review.
 Suggesting that two PRs be combined, so one long session can review both, is fine.
 
+I work on several computers, each with its own clone of a repository, and only what is pushed
+reaches the others. An unpushed branch, a gitignored folder (`data/`, a build directory), a scratch
+directory, an installed copy of a setting and your own memory of earlier sessions, which is not
+synced, all stay on the machine they were made on. So when we wrap up, record everything I would
+need to carry on from another computer (what is done, what is next, how to rebuild anything built
+locally) in the repository, rather than leaving it in memory or in this conversation, and push it to
+the branch we are working on, never straight to the default branch. What was done goes in the commit
+messages, and what is still to do or deferred goes in the pull request description if there is one,
+or the last commit message if not. Keep that progress out of a README or `CLAUDE.md`, which describe
+the code as it is now; a tool's standing next steps in its README aren't progress notes. Suggest an
+issue for anything longer. A fact true only on this computer (where a folder lives here, a tool
+installed only here) is the exception: it belongs in memory, since the repository says only what
+holds in every clone. Where you can't write memory, as in a subagent or a scheduled run, tell me the
+fact instead.
+
+Write every GitHub repository I work on for someone other than me, even one that is private and that
+only I use for now. Write only what is true for anyone who clones it: "running `X` writes its output
+to `data/run/`" is fine; "the output is in `data/run/`" is not. When a note, a document or a pull
+request relies on a file that was built locally (a count, a list, a benchmark), commit and push the
+script that rebuilds it, and say beside the claim how to run it. If the script belongs in a
+repository other than the one we are working in, or this one isn't mine, ask me before committing
+it: a script of mine doesn't belong in someone else's project unasked. When something that
+should be here is missing, it may be on another computer, so say what is missing and how to rebuild
+it rather than assuming it was lost.
+
 When a page carrying facts I will act on (a deadline, an eligibility rule, a price, a licence term)
 refuses or challenges scripted fetches (a 403, 429 or 503, or a 200 "checking your browser" page),
 try it directly once, then ask me to save it from my browser and read that copy. Don't route such

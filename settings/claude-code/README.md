@@ -7,11 +7,21 @@ My [Claude Code](https://claude.com/claude-code) setup, in two files:
   effort level are running.
 - `user-CLAUDE.md`, the instructions I give Claude Code in every session on every machine: use
   several commits where they help; write PRs with the `pr-update` skill; open a PR only when I ask
-  for one, and always as a draft; record a failed approach in the commit messages and, where
-  someone might try it again, in the code or docs as why the code is the way it is now, with an
-  issue or a closed PR for anything a commit message can't hold; leave merging a PR to me, after a
-  human has reviewed it; and read a page I will act on from the site or my browser save, never
-  through a fetch proxy. Installed as `~/.claude/CLAUDE.md`.
+  for one, and always as a draft; record a failed approach in the commit messages and, where someone
+  might try it again, in the code or docs as why the code is the way it is now, with an issue or a
+  closed PR for anything a commit message can't hold; leave merging a PR to me, after a human has
+  reviewed it; and read a page I will act on from the site or my browser save, never through a fetch
+  proxy. Because I work on several computers, Claude Code also treats anything not pushed (a
+  gitignored folder, a scratch directory, an installed setting) and its own memory as missing from
+  the others. When we wrap up, it records in the repository everything I'd need to carry on
+  elsewhere and pushes it to the working branch, never the default one: what was done in commit
+  messages, what is left in the PR description, an issue for anything longer, and no progress notes
+  in a README or `CLAUDE.md`. A fact true on only one computer stays in its memory, or is told to me
+  where memory can't be written. It writes every repository for someone other than me, even a
+  private one only I use, saying only what holds in any clone; commits and pushes the script that
+  rebuilds a file a note, document or PR relies on, says how to run it, and asks first if that
+  script belongs in another repository or this one isn't mine; and reports a missing file as perhaps
+  on another computer rather than lost. Installed as `~/.claude/CLAUDE.md`.
 
 <!-- rumdl-disable MD013 -->
 
