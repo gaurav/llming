@@ -15,11 +15,12 @@ My [Claude Code](https://claude.com/claude-code) setup, in two files:
   own memory, as missing from the others: when we wrap up, it records in the repository and pushes
   everything I'd need to carry on elsewhere, to the working branch (a new one rather than the
   default branch), asking first in a repository I don't own. What is done and what is next go in
-  commit messages or the PR description, never a README or `CLAUDE.md`. It writes every repository
-  for someone other than me, even a private one only I use, saying only what holds in any clone;
-  commits and pushes the script that rebuilds a file a document relies on, says how to run it, and
-  asks first if that script belongs in another repository or this one isn't mine; and reports a
-  missing file as perhaps on another computer rather than lost. Installed as `~/.claude/CLAUDE.md`.
+  commit messages or the PR description, never a README or `CLAUDE.md`. Only a fact true on that one
+  computer stays in its memory. It writes every repository for someone other than me, even a private
+  one only I use, saying only what holds in any clone; commits and pushes the script that rebuilds a
+  file a document relies on, says how to run it, and asks first if that script belongs in another
+  repository or this one isn't mine; and reports a missing file as perhaps on another computer
+  rather than lost. Installed as `~/.claude/CLAUDE.md`.
 
 <!-- rumdl-disable MD013 -->
 
