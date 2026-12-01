@@ -30,9 +30,10 @@ directory, an installed copy of a setting and your own memory of earlier session
 synced, all stay on the machine they were made on. So when we wrap up, record everything I would
 need to carry on from another computer (what is done, what is next, how to rebuild anything built
 locally) in the repository, rather than leaving it in memory or in this conversation, and push it to
-the branch we are working on, never straight to the default branch. What is done and what is next go
-in the commit messages, or the pull request description if there is one, not in a README or
-`CLAUDE.md`: those describe the code as it is now, and a progress note there goes stale. Suggest an
+the branch we are working on, never straight to the default branch. What was done goes in the commit
+messages, and what is still to do or deferred goes in the pull request description if there is one,
+or the last commit message if not. Keep that progress out of a README or `CLAUDE.md`, which describe
+the code as it is now; a tool's standing next steps in its README aren't progress notes. Suggest an
 issue for anything longer. A fact true only on this computer (where a folder lives here, a tool
 installed only here) is the exception: it belongs in memory, since the repository says only what
 holds in every clone.
