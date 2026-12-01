@@ -36,7 +36,8 @@ or the last commit message if not. Keep that progress out of a README or `CLAUDE
 the code as it is now; a tool's standing next steps in its README aren't progress notes. Suggest an
 issue for anything longer. A fact true only on this computer (where a folder lives here, a tool
 installed only here) is the exception: it belongs in memory, since the repository says only what
-holds in every clone.
+holds in every clone. Where you can't write memory, as in a subagent or a scheduled run, tell me the
+fact instead.
 
 Write every GitHub repository I work on for someone other than me, even one that is private and that
 only I use for now. Write only what is true for anyone who clones it: "running `X` writes its output
