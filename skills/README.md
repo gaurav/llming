@@ -21,7 +21,7 @@ isn't recoverable from the skill itself.
   Opens the PR, as a draft, when I ask for one.
 - **wrap** — gets what the agent has worked out into the repo before the session is wiped, and
   checks first whether a previous run already did. Also flags files that won't reach my other
-  computers.
+  computers, and keeps secrets out of both commits and copies.
 
 ## copilot-review
 
@@ -333,6 +333,16 @@ it to the HPC cluster or Dropbox, and record which computer it came from. So tha
 than in instructions loaded on every turn. Claude Code never touches either place itself; Dropbox
 is a local folder, so that is a rule rather than a missing permission. The computer is named by
 `scutil --get ComputerName` because `hostname` on a Mac can change with the network.
+
+Secrets are the exception to that check, and to committing. Nothing rebuilds a `.env`, so it would
+fall straight into "ask me to copy it to Dropbox", which spreads the key to one more place it can
+leak from; I move those my own way. The agent doesn't open one either, even to list its variable
+names, because whatever it reads lands in the Claude Code session logs. It reads the names from an
+`env.default` where there is one, and asks me where there isn't. Spotting a secret is by file name,
+plus asking when unsure: a key in a harmless-looking `config.yaml` will get past. A
+`permissions.deny` rule doesn't close that gap: it stops the Read tool opening a file, but not a
+shell command printing it. `pr-update` and `copilot-review` commit too, and don't yet have the rule
+(#59).
 
 ## Where pr-update, wrap and copilot-review overlap
 
