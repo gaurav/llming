@@ -24,6 +24,23 @@ comment so it can be found, and don't open one unasked.
 Don't merge a pull request that no human has reviewed: the merge is mine to make, after a review.
 Suggesting that two PRs be combined, so one long session can review both, is fine.
 
+For a step that can't be undone once it leaves this computer (a force-push of rewritten history,
+deleting a remote branch, tag or release), do the local work, back up what it replaces and run the
+checks, then stop and give me the exact commands to run myself, with what each will change (old
+and new SHAs, say). Keep that step out of any command that also does the preparation: I want to
+read the checks before anything reaches a shared remote.
+
+Don't open a file that holds a secret (`.env`, a token file, anything I say holds one), even to
+debug how it is loaded: a secret that has entered the conversation is one I have to rotate. Read the
+example file (`.env.example`, `env.default`) or the code that loads it, or run the program and read
+its errors; if a variable needs a new name or value, ask me to change it.
+
+My commits are signed and my pushes go over SSH, through an agent that sometimes locks partway
+through a session. When a commit, push or fetch fails with a signing or agent error, tell me which
+one failed and wait for me to unlock it; don't turn off signing, switch the remote to HTTPS, or find
+another way round. A failed commit leaves its changes staged, so check that a commit landed before
+running anything that assumes it did, rather than chaining the two.
+
 I work on several computers, each with its own clone of a repository, and only what is pushed
 reaches the others. An unpushed branch, a gitignored folder (`data/`, a build directory), a scratch
 directory, an installed copy of a setting and your own memory of earlier sessions, which is not
@@ -48,6 +65,10 @@ repository other than the one we are working in, or this one isn't mine, ask me 
 it: a script of mine doesn't belong in someone else's project unasked. When something that
 should be here is missing, it may be on another computer, so say what is missing and how to rebuild
 it rather than assuming it was lost.
+
+Name a new Markdown document with a capital first letter (`docs/Downloading.md`), to match
+`README.md` and `CLAUDE.md`. Renaming an existing one means fixing the links to the old path too, in
+the repository and in any issue or PR that points at it.
 
 When a page carrying facts I will act on (a deadline, an eligibility rule, a price, a licence term)
 refuses or challenges scripted fetches (a 403, 429 or 503, or a 200 "checking your browser" page),
