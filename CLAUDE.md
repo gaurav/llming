@@ -140,3 +140,28 @@ recreated **without** the config file. Not every machine uses the same tools, so
 the preferences themselves in plain words. The config file is one way of expressing those
 preferences. Edits to a machine's startup files (`~/.zshrc`) are not committed: the README shows the
 lines to add instead.
+
+## Checking this machine's Claude Code setup
+
+**Once per session in this repository, before the first commit, run this from the repository
+root.** It prints nothing when the machine matches this checkout, so say something only when it
+does:
+
+```bash
+for f in user-CLAUDE.md:CLAUDE.md statusline.sh:statusline.sh; do
+  cmp -s "settings/claude-code/${f%%:*}" ~/.claude/"${f#*:}" \
+    || echo "~/.claude/${f#*:} is missing or differs from settings/claude-code/${f%%:*}"
+done
+for d in skills/*/; do
+  s=$(basename "$d")
+  [ -e ~/.claude/skills/"$s"/SKILL.md ] || echo "skill not installed: $s"
+done
+```
+
+It covers only what changes without my noticing: `~/.claude/CLAUDE.md` and
+`~/.claude/statusline.sh`, which Claude Code and its agents edit in place (`/statusline` rewrites
+the status line), and a skill added here that never got its symlink on this machine. The other
+settings are left out on purpose: I change those myself, and a machine may keep its own version (a
+Terminal profile, say), so they are compared only when that tool is being changed, as
+`settings/CLAUDE.md` describes. For a line it prints, ask which way it should go, as for any other
+copy.
