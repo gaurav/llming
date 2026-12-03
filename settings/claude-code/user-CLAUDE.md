@@ -62,10 +62,6 @@ it: a script of mine doesn't belong in someone else's project unasked. When some
 should be here is missing, it may be on another computer, so say what is missing and how to rebuild
 it rather than assuming it was lost.
 
-Name a new Markdown document with a capital first letter (`docs/Downloading.md`), to match
-`README.md` and `CLAUDE.md`. Renaming an existing one means fixing the links to the old path too, in
-the repository and in any issue or PR that points at it.
-
 When a page carrying facts I will act on (a deadline, an eligibility rule, a price, a licence term)
 refuses or challenges scripted fetches (a 403, 429 or 503, or a 200 "checking your browser" page),
 try it directly once, then ask me to save it from my browser and read that copy. Don't route such

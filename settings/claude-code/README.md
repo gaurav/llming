@@ -12,19 +12,19 @@ My [Claude Code](https://claude.com/claude-code) setup, in two files:
   closed PR for anything a commit message can't hold; leave merging a PR to me, after a human has
   reviewed it; never open a file holding a secret, which would mean rotating it; when my password
   manager's SSH agent locks while the computer sleeps and commit signing or a push fails, wait for
-  me rather than making unsigned commits or switching to HTTPS; and read a page I will
-  act on from the site or my browser save, never through a fetch proxy. Because I work on several
-  computers, Claude Code also treats anything not pushed (a gitignored folder, a scratch directory,
-  an installed setting) and its own memory as missing from the others. When we wrap up, it records
-  in the repository everything I'd need to carry on elsewhere and pushes it to the working branch,
+  me rather than making unsigned commits or switching to HTTPS; and read a page I will act on from
+  the site or my browser save, never through a fetch proxy. Because I work on several computers,
+  Claude Code also treats anything not pushed (a gitignored folder, a scratch directory, an
+  installed setting) and its own memory as missing from the others. When we wrap up, it records in
+  the repository everything I'd need to carry on elsewhere and pushes it to the working branch,
   never the default one: what was done in commit messages, what is left in the PR description, an
   issue for anything longer, and no progress notes in a README or `CLAUDE.md`. A fact true on only
   one computer stays in its memory, or is told to me where memory can't be written. It writes every
   repository for someone other than me, even a private one only I use, saying only what holds in any
   clone; commits and pushes the script that rebuilds a file a note, document or PR relies on, says
   how to run it, and asks first if that script belongs in another repository or this one isn't mine;
-  and reports a missing file as perhaps on another computer rather than lost. New Markdown documents
-  get a capitalised name (`docs/Downloading.md`). Installed as `~/.claude/CLAUDE.md`.
+  and reports a missing file as perhaps on another computer rather than lost. Installed as
+  `~/.claude/CLAUDE.md`.
 
 <!-- rumdl-disable MD013 -->
 
