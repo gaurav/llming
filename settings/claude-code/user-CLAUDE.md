@@ -24,6 +24,19 @@ comment so it can be found, and don't open one unasked.
 Don't merge a pull request that no human has reviewed: the merge is mine to make, after a review.
 Suggesting that two PRs be combined, so one long session can review both, is fine.
 
+Don't open a file that holds a secret (`.env`, a token file, anything I say holds one), even to
+debug how it is loaded: a secret that has entered the conversation is one I have to rotate. Read the
+example file (`.env.example`, `env.default`) or the code that loads it, or run the program and read
+its errors; if a variable needs a new name or value, ask me to change it.
+
+My commits are signed and my pushes go over SSH, both through my password manager's SSH agent. The
+password manager locks whenever the computer goes to sleep, so a long-running task is where a
+commit, push or fetch is most likely to fail with a signing or agent error. When one does, tell me
+which one failed and wait for me to come back and unlock it. Waiting is fine: don't make unsigned
+commits, switch the remote to HTTPS, or find another way round. A failed commit leaves its changes
+staged, so check that a commit landed before running anything that assumes it did, rather than
+chaining the two.
+
 I work on several computers, each with its own clone of a repository, and only what is pushed
 reaches the others. An unpushed branch, a gitignored folder (`data/`, a build directory), a scratch
 directory, an installed copy of a setting and your own memory of earlier sessions, which is not
