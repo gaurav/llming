@@ -10,10 +10,9 @@ My [Claude Code](https://claude.com/claude-code) setup, in two files:
   for one, and always as a draft; record a failed approach in the commit messages and, where someone
   might try it again, in the code or docs as why the code is the way it is now, with an issue or a
   closed PR for anything a commit message can't hold; leave merging a PR to me, after a human has
-  reviewed it; hand me any step that can't be undone once it leaves the computer (a force-push, a
-  deleted remote branch) as commands to run myself, after doing the preparation and checks; never
-  open a file holding a secret, which would mean rotating it; stop and wait when commit signing or
-  the SSH agent fails, rather than turning signing off or switching to HTTPS; and read a page I will
+  reviewed it; never open a file holding a secret, which would mean rotating it; when my password
+  manager's SSH agent locks while the computer sleeps and commit signing or a push fails, wait for
+  me rather than making unsigned commits or switching to HTTPS; and read a page I will
   act on from the site or my browser save, never through a fetch proxy. Because I work on several
   computers, Claude Code also treats anything not pushed (a gitignored folder, a scratch directory,
   an installed setting) and its own memory as missing from the others. When we wrap up, it records
