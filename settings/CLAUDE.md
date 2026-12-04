@@ -9,8 +9,10 @@ wherever the repo is cloned, never as `~/Developer/llming/...` or any other mach
 
 ## Checking installed copies against the repo
 
-Settings are installed as copies, so a machine's copy and this repo drift apart. **Before changing a
-tool here, and before committing, diff the two:**
+Settings are installed as copies, so a machine's copy and this repo drift apart.
+**Before changing a tool here, and before committing that change, diff the two.**
+`~/.claude/CLAUDE.md` and the vimrc are also checked once a session, by the loop in the root
+`CLAUDE.md`, which says why those two.
 
 | Tool        | Repo                                  | Installed copy                   |
 | ----------- | ------------------------------------- | -------------------------------- |
