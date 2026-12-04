@@ -141,27 +141,26 @@ the preferences themselves in plain words. The config file is one way of express
 preferences. Edits to a machine's startup files (`~/.zshrc`) are not committed: the README shows the
 lines to add instead.
 
-## Checking this machine's Claude Code setup
+## Checking this machine's CLAUDE.md and vimrc
 
 **Once per session in this repository, before the first commit, run this from the repository
-root.** It prints nothing when the machine matches this checkout, so say something only when it
-does:
+root.** It prints nothing when they match this checkout, so say something only when it does:
 
 ```bash
-for f in user-CLAUDE.md:CLAUDE.md statusline.sh:statusline.sh; do
-  cmp -s "settings/claude-code/${f%%:*}" ~/.claude/"${f#*:}" \
-    || echo "~/.claude/${f#*:} is missing or differs from settings/claude-code/${f%%:*}"
-done
-for d in skills/*/; do
-  s=$(basename "$d")
-  [ -e ~/.claude/skills/"$s"/SKILL.md ] || echo "skill not installed: $s"
+cmp -s settings/claude-code/user-CLAUDE.md ~/.claude/CLAUDE.md \
+  || echo "~/.claude/CLAUDE.md is missing or differs from settings/claude-code/user-CLAUDE.md"
+for v in ~/.vimrc ~/.vim/vimrc; do  # Vim reads ~/.vim/vimrc only when there is no ~/.vimrc
+  if [ -e "$v" ]; then
+    cmp -s settings/vim/vimrc "$v" || echo "$v, which Vim loads, differs from settings/vim/vimrc"
+    break
+  fi
 done
 ```
 
-It covers only what changes without my noticing: `~/.claude/CLAUDE.md` and
-`~/.claude/statusline.sh`, which Claude Code and its agents edit in place (`/statusline` rewrites
-the status line), and a skill added here that never got its symlink on this machine. The other
-settings are left out on purpose: I change those myself, and a machine may keep its own version (a
-Terminal profile, say), so they are compared only when that tool is being changed, as
-`settings/CLAUDE.md` describes. For a line it prints, ask which way it should go, as for any other
-copy.
+`~/.claude/CLAUDE.md` is checked because it can change without my noticing: Claude Code and its
+agents edit it in place. The vimrc is checked whichever file Vim loads, since a stray `~/.vimrc`
+hides an installed `~/.vim/vimrc` without a word; a machine with neither has no config to compare.
+Everything else is left out on purpose, the status line and Terminal profiles included: a machine
+may keep its own version of those, so they are compared only when that tool is being changed, as
+`settings/CLAUDE.md` describes. For a line the check prints, ask which way it should go, as for any
+other copy.
