@@ -1,26 +1,15 @@
 # calendar-cleanup
 
-## Overview
-
-One of my calendars, coloured green and named "Tasks", doubles as a task list. Small things get
-dropped onto it at a time that means something — either a good moment to do the work, or the
-deadline it has to beat. Since I'm already checking the calendar for meetings, upcoming tasks are
-in front of me without a separate tool to open. (The real work lives in Sunsama and a paper
-journal; this is for the small stuff.)
-
-Once or twice a week I scan back a week or two, delete what's done, and drag anything still live
-into the current week. Tasks I miss on that pass just sit there. `list_events.py` prints every task
-sorted by date so the stragglers are obvious.
+`README.md` covers what this is for, how to run it, and its known limits. This file has the
+details behind them.
 
 ## What the script does
 
 ### Input
 
-An `.ics` export of the calendar, by default `data/Tasks.ics`. Export it from Calendar.app and drop
-it there before each run; the script never talks to Calendar itself.
-
-`data/` is gitignored, and the export must stay there — it holds a real task list, and this
-repository is public.
+An `.ics` export of the calendar, by default `data/Tasks.ics` beside the script (the default path is
+resolved from the script's location, not the working directory). Only `VEVENT`s are read; a
+`VTODO` in the export is ignored.
 
 ### Output
 
@@ -39,11 +28,6 @@ Found 53 tasks:
 ```
 
 <!-- rumdl-enable MD013 -->
-
-Anything reported as more than a couple of weeks ago is a candidate to delete or reschedule, which
-is the whole point.
-
-Progress messages go to stderr via `logging`, so piping stdout keeps the list clean.
 
 ### How it works
 
@@ -79,18 +63,6 @@ time and summary are shown.
   a progress bar.
 - **`--today`** overrides the current date. It exists so the tests can assert on fixed output
   rather than on whatever day they happen to run.
-
-### Usage
-
-```sh
-uv run calendar-cleanup/list_events.py | tee calendar-cleanup/data/last-run.log
-```
-
-Against a different export:
-
-```sh
-uv run calendar-cleanup/list_events.py --input some-other-calendar.ics
-```
 
 ## Tests
 
