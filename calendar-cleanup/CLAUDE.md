@@ -24,9 +24,12 @@ repository is public.
 
 ### Output
 
-One line per task on stdout, oldest first:
+One line per task on stdout, oldest first. Real lines run past this file's 100-column limit, so
+the sample is exempt from it:
 
-```
+<!-- rumdl-disable MD013 -->
+
+```text
 Found 53 tasks:
  - 888 days ago: [R] Replace the smoke alarm battery -- Sun, Mar 3, 2024 (all day) (recurring, series ended)
  - 34 days ago: Water the fern -- Sun, Jul 5, 2026 (all day)
@@ -34,6 +37,8 @@ Found 53 tasks:
  - In 12 days: Sharpen the kitchen knives -- Thu, Aug 20, 2026 (all day)
  - In 18 days: [R] Tidy the workbench -- Wed, Aug 26, 2026 from 8:00pm to 8:30pm EDT (recurring, next occurrence)
 ```
+
+<!-- rumdl-enable MD013 -->
 
 Anything reported as more than a couple of weeks ago is a candidate to delete or reschedule, which
 is the whole point.
