@@ -31,7 +31,8 @@ the run in one of three states:
    rely on your explanation in the coding agent rather than these replies to understand what
    happened -- these are mostly for future users who want to double-check why a comment
    was ignored.
-3. **Tracked** in a follow-up issue.
+3. **Tracked** — in a follow-up issue, or as a `- [ ]` TODO in the PR description when the finding
+   blocks this PR (see *Fix it in the current PR by default* below for which is which).
 
 No comment gets silently dropped, and none is left unresolved without the user knowing why. How you
 reach those states is flexible.
@@ -46,14 +47,54 @@ comment and move on. But when a comment turns on a judgment you can't ground in 
 really applies — raise it and talk it through instead of guessing. A question mid-run is cheaper
 than a wrong fix pushed to the branch.
 
-**Fix it in the current PR by default.** A follow-up issue is a last resort, not a routine escape
-hatch: the expectation is that a Copilot comment gets dealt with in the PR that provoked it. Defer
-only when the comment is either genuinely unrelated to this PR's changes, or would need enough
-design thinking that doing it here would swamp the PR. "Somewhat awkward to do in this diff" does
-not qualify — do it anyway. When in doubt between deferring and asking, ask.
+**Fix it in the current PR by default.** A follow-up issue is not a routine escape hatch: the
+expectation is that a Copilot comment gets dealt with in the PR that provoked it. Where each one
+goes:
+
+- **Fix it here** when it's a small amount of work, doesn't need testing independent of what's
+  already in this PR, and is thematically connected to the rest of the change.
+- If it doesn't fit here, ask whether **this PR ships a defect without it** — behaviour that is
+  wrong under some real circumstance, an error path that loses work or data, or documentation that
+  misdescribes what shipped. If so it **blocks this PR**: add it to the description as a `- [ ]`
+  TODO rather than filing it away (see the Notes on editing the body), so the next `pr-update` run
+  has to decide about it again instead of merging past it. Say so in the summary, and raise it with
+  the user — they may want it done now. This test takes precedence over the two bullets below: a
+  blocker stays a TODO however much planning it needs, because an issue would let the PR merge.
+- **File an issue** for everything else, so it can be picked up in a PR of its own.
+- **Anything needing planning or discussion becomes an issue** — with one exception: if deferring
+  would substantially change this PR's code, do it *now*. Deferring just means doing the work twice.
+
+**Size is not severity.** "Too big to fix here" routes a finding out of this PR; it never decides
+the PR is finished without it. "Somewhat awkward to do in this diff" is not grounds to defer — do it
+anyway. When in doubt between deferring and asking, ask.
+
+Before opening an issue, check that one doesn't already cover the finding, the way the
+`github-issues` skill describes. If one does, link it instead of filing a second, and let that skill
+decide whether it may be edited to cover the finding or only commented on.
+
+A deferred issue is filed without asking first, unlike the follow-ups `pr-update` and `wrap` only
+offer, and what earns it that is that it explains itself: whoever opens it cold can see what was
+flagged, where, and in which change. So the body carries all of it, not a summary of it (`$PR`,
+`$OWNER` and `$REPO` are set in Step 1, and the numbered steps referred to here start below):
+
+- the PR (`#NNN`) and a link to Copilot's comment — the thread's `url` from Step 2, or for a
+  suppressed comment the PR plus the `path:line` it named;
+- a permalink to the lines **as Copilot saw them**:
+  `https://github.com/OWNER/REPO/blob/<commit>/<path>#L<orig_start_line>-L<orig_line>`, from the
+  thread's own `commit` and lines in Step 2, or just `#L<orig_line>` when `orig_start_line` is null
+  (a single-line comment). Not the branch, which moves, and not its head either — an outdated
+  thread's lines are by definition no longer where the head has them, so a head permalink points at
+  unrelated code, which is worse than no link. A suppressed comment has no thread to take a commit
+  from: use the `commit_id` of the review it came from in Step 2b, for the same reason — it may
+  predate later pushes;
+- **the code fragment itself, in a fenced block.** A permalink only renders as code inside its own
+  repository, so paste the lines as well;
+- what Copilot claimed, what you found when you checked it, and why it didn't fit this PR.
 
 If you do defer, open the issue, reply to the thread linking it (`Tracked in #NNN.`), and flag it in
-the summary so the user can pull it back into the PR if they disagree.
+the summary so the user can pull it back into the PR if they disagree. If instead it blocks, add the
+TODO to the PR description, reply saying where it went (`Blocks this PR — added as a TODO in the
+description.`), and lead the summary with it rather than burying it among the routine outcomes.
 
 ## Prerequisites
 
@@ -65,7 +106,8 @@ the summary so the user can pull it back into the PR if they disagree.
 
 - If the user passed a PR URL or number, use it. Otherwise use the PR for the current branch:
   `gh pr view --json number,url,headRefName,title,body`.
-- Derive `OWNER` and `REPO` from the URL, or `gh repo view --json owner,name -q '.owner.login, .name'`.
+- Derive `OWNER` and `REPO` from the URL, or
+  `gh repo view --json owner,name -q '.owner.login, .name'`.
 - Read the PR **title and body** now. They record the author's intent and deliberate design
   decisions — a Copilot comment that contradicts a stated decision may be a won't-fix or
   may reveal that the decision wasn't fully thought through.
@@ -88,7 +130,10 @@ query($owner:String!,$repo:String!,$pr:Int!,$endCursor:String){
         pageInfo{ hasNextPage endCursor }
         nodes{
           id isResolved isOutdated path line
-          comments(first:100){ nodes{ author{login} body databaseId url } }
+          comments(first:100){
+            nodes{ author{login} body databaseId url
+                   originalCommit{oid} originalStartLine originalLine }
+          }
         }
       }
     }
@@ -101,6 +146,9 @@ query($owner:String!,$repo:String!,$pr:Int!,$endCursor:String){
    top_comment_db_id: .comments.nodes[0].databaseId,
    path, line, outdated: .isOutdated,
    url: .comments.nodes[0].url,
+   commit: .comments.nodes[0].originalCommit.oid,
+   orig_start_line: .comments.nodes[0].originalStartLine,
+   orig_line: .comments.nodes[0].originalLine,
    comments: [.comments.nodes[] | {author: (.author.login // "ghost"), body}]}'
 ```
 
@@ -144,7 +192,7 @@ comments live in the review body's `<details>` blocks, so read the bodies:
 ```bash
 gh api --paginate "/repos/$OWNER/$REPO/pulls/$PR/reviews" \
   --jq '.[] | select((.user.login // "") | ascii_downcase | startswith("copilot"))
-        | "=== \(.submitted_at) ===\n\(.body)"'
+        | "=== \(.submitted_at) \(.commit_id) ===\n\(.body)"'
 ```
 
 Don't trim that command: reviews page **oldest first**, and an unguarded `.user.login` errors on a
@@ -153,7 +201,9 @@ deleted account. Both failures print nothing, which reads exactly like "no suppr
 Copilot labels these blocks inconsistently — `Comments suppressed due to low confidence (N)` and
 `Suppressed comments (N)` are both current — so scan for `<summary>` lines containing *suppressed*
 rather than matching one exact heading. Each entry gives a `path:line` and a quoted code snippet;
-that is enough to find the code, and there is no thread id to carry forward.
+that is enough to find the code, and there is no thread id to carry forward. Carry the review's
+`commit_id` with each one instead: it is the commit Copilot read, which a deferred issue's permalink
+needs.
 
 - **Later reviews supersede earlier ones.** Copilot re-reviews on each push, so a suppressed comment
   from the first review may already be fixed. Check the *current* file before acting, exactly as
@@ -174,8 +224,7 @@ Read the referenced file and the surrounding code. Classify as:
   stylistic against the repo's established convention, or contradicts a deliberate decision stated
   in the PR body or code comments.
 - **Unclear** — needs a judgment call you can't ground in the code or PR. Ask the user (see
-  *Operating mode*); fall back to a follow-up issue only if it's genuinely out of scope for this PR
-  or needs real design work.
+  *Operating mode*); fall back to a follow-up issue by the bar set there.
 
 Judge a suppressed comment on the same terms as a thread — Copilot's own confidence is not evidence
 either way. Most of them assert a *checkable fact* about the repo (this doc disagrees with that
@@ -238,7 +287,8 @@ the user.
 
 ```bash
 gh api graphql \
-  -f query='mutation($threadId:ID!){ resolveReviewThread(input:{threadId:$threadId}){ thread{ id isResolved } } }' \
+  -f query='mutation($threadId:ID!){
+    resolveReviewThread(input:{threadId:$threadId}){ thread{ id isResolved } } }' \
   -F threadId="$THREAD_ID"
 ```
 
@@ -247,9 +297,10 @@ gh api graphql \
 Report a compact per-comment summary, **threads and suppressed comments in separate groups** so the
 user can see the suppressed ones were considered at all: for each, whether it was **fixed** (with
 the commit), **moot** (already addressed or outdated — say what covered it), **declined** (with the
-reason), **deferred** (issue link), or **left open**. Confirm the push if there was one; if triage
-produced no fixes, say that plainly rather than implying a commit happened. Note any thread you
-couldn't resolve automatically.
+reason), **deferred** (issue link), **blocking** (the TODO you added), or **left open**. Lead with
+the blocking ones — they are the reason the PR isn't ready, and they read as routine in a list.
+Confirm the push if there was one; if triage produced no fixes, say that plainly rather than
+implying a commit happened. Note any thread you couldn't resolve automatically.
 
 Give the suppressed count explicitly, even when it's zero ("no threads, no suppressed comments") —
 otherwise a silent run is ambiguous between "checked and empty" and "never looked".
@@ -268,3 +319,7 @@ otherwise a silent run is ambiguous between "checked and empty" and "never looke
   endpoint is the obvious place to look and returns empty, which reads as "nothing there".
 - This skill only touches Copilot's threads. Leave human reviewers' comments alone unless the user
   says otherwise.
+- Adding a blocking TODO means editing the PR body, and `gh pr edit` **replaces** it. Read the
+  current body first (Step 1), append the checkbox to what is already there, and write the whole
+  thing back with `--body-file`. Never compose a fresh `--body`: everything the author wrote is
+  gone, and this skill runs unattended enough that nobody would notice until it was in the history.
