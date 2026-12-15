@@ -110,11 +110,11 @@ description.
 
 My milestones do two different jobs, and an agent that sees only the titles and due dates can't
 tell which is which. Buckets (Critical, Needed soon, Needed later, Not urgent, Upstream) are
-priorities, and they're undated. Release and date milestones are the contents of an upcoming
-release, and their due dates range from hard to purely hopeful. Most are the hopeful kind, so most
-of my milestones are past due most of the time. That's fine, but it reads as neglect to anything
-that takes a due date at face value. The skill carries the scheme from machine to machine. It
-also records the default that a milestone is a release: its issues get built, published as a
+priorities, and mostly undated. Release and date milestones are the contents of an upcoming
+release, and their due dates are approximate: around the start of next month, not that exact day. So
+most of my milestones are past due most of the time. That isn't neglect, but it reads that way to
+anything that takes a due date at face value. The skill carries the scheme from machine to machine.
+It also records the default that a milestone is a release: its issues get built, published as a
 GitHub release, and then the milestone is closed. That holds unless a repository says it uses a
 Project instead.
 
@@ -125,11 +125,13 @@ made once.
 
 Two restraints matter more than the scheme itself. First, an agent shouldn't milestone an issue
 unless the milestone is obvious. My triage picks up anything without a milestone, and a guessed
-bucket hides the issue from that triage. Second, due dates get suggested, never edited, and a date
-in the past is not in itself worth mentioning. Without that second rule, every session that lists
-milestones turns into a report on which ones are overdue. It names what to leave out rather than
-the few cases worth raising, because a list of the only allowed cases silences whatever it forgot —
-its first draft would have stayed quiet about a hard deadline slipping past with issues still open.
+bucket hides the issue from that triage. Second, due dates get suggested, never edited.
+
+An agent can't tell a hard date from a hopeful one, so the skill doesn't ask it to. What it can see
+is the pattern: which release comes next, and which are bunched together. A date in the past has
+stopped carrying that information, so the skill suggests a replacement, keeping releases in order.
+It does so in one list, and only when the session is about milestones. Otherwise every session that
+put an issue on a milestone would turn into a report on which ones are overdue.
 
 It is a separate skill rather than more of `github-issues`, even though the two meet whenever an
 issue is filed. `github-issues` fires at one moment, *about to change an issue*, and is partly an
