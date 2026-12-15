@@ -76,7 +76,12 @@ in the past is not by itself worth mentioning — most are soft. What is worth m
   that has to happen soon. Say which milestone, what date, and what the evidence was.
 - **A hard deadline is at risk** — close or already passed, with issues still open.
 - **An urgency date has outlived the urgency** — a bucket still carrying a deadline that has passed
-  and no longer matters. Suggest removing it.
+  and no longer matters. Suggest removing it. This doesn't apply to `Critical` or `Upstream`, which
+  may carry a rolling date: the next day set aside to work through them, which moves on to the next
+  such day rather than being removed. Past due on one of those means that day's work was missed, so
+  say so; don't suggest dropping the date.
+  [gaurav/milestones#92](https://github.com/gaurav/milestones/pull/92), not merged yet, adds the
+  same rule to `MILESTONES.md`; once it has, this exception can point there instead.
 
 This is about due dates only. Anything else that looks wrong with a milestone, raise as you would
 anywhere else.
