@@ -22,8 +22,8 @@ gh api "repos/<owner>/<repo>/milestones?state=open" --paginate \
 ## Buckets
 
 The buckets, what each one means, and the rules for them live in `MILESTONES.md` in the
-`gaurav/milestones` repository. Read it before putting an issue in a bucket or touching a bucket
-milestone:
+`gaurav/milestones` repository. Read it before putting an issue in a bucket, touching a bucket
+milestone, or suggesting a change to a bucket's due date:
 
 ```bash
 gh api repos/gaurav/milestones/contents/MILESTONES.md --jq .content | base64 -d
@@ -75,13 +75,24 @@ in the past is not by itself worth mentioning — most are soft. What is worth m
   issue or in conversation, Critical issues accumulating ahead of a release, an upstream contact
   that has to happen soon. Say which milestone, what date, and what the evidence was.
 - **A hard deadline is at risk** — close or already passed, with issues still open.
-- **An urgency date has outlived the urgency** — a bucket still carrying a deadline that has passed
-  and no longer matters. Suggest removing it. This doesn't apply to `Critical` or `Upstream`, which
-  may carry a rolling date: the next day set aside to work through them, which moves on to the next
-  such day rather than being removed. Past due on one of those means that day's work was missed, so
-  say so; don't suggest dropping the date.
-  [gaurav/milestones#92](https://github.com/gaurav/milestones/pull/92), not merged yet, adds the
-  same rule to `MILESTONES.md`; once it has, this exception can point there instead.
+- **An urgency date has outlived the urgency** — a bucket still carrying a one-off deadline that has
+  passed and no longer matters. Suggest removing it.
+- **A rolling date has passed** — `MILESTONES.md` says which buckets can carry one and what it
+  means. Those buckets can carry a one-off date too, so if nothing says which kind this is, ask.
+  Never suggest removing a rolling date. Check whether that day's work was done, then suggest the
+  next date, calling the day missed only if the work wasn't done.
+
+To check a rolling date, look at what was closed or updated around it:
+
+```bash
+gh issue list --repo <owner>/<repo> --milestone "<title>" --state all --limit 500 \
+  --json number,title,state,createdAt,updatedAt,closedAt \
+  --jq '.[] | [.number, .state, "opened \(.createdAt[:10])", "updated \(.updatedAt[:10])",
+    "closed \(.closedAt // "-" | .[:10])", .title] | @tsv'
+```
+
+Open issues don't prove the day was missed: new ones collect between dates, and an upstream report
+can be sent while its issue stays open. If the list doesn't settle it, ask.
 
 This is about due dates only. Anything else that looks wrong with a milestone, raise as you would
 anywhere else.
