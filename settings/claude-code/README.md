@@ -1,6 +1,6 @@
 # Claude Code
 
-My [Claude Code](https://claude.com/claude-code) setup, in two files:
+My [Claude Code](https://claude.com/claude-code) setup, in two files and one setting:
 
 - `statusline.sh`, my status line: one line under the input box showing the git branch, how much
   context is in use and how close that is to auto-compaction, how much of the 5-hour and 7-day
@@ -25,6 +25,9 @@ My [Claude Code](https://claude.com/claude-code) setup, in two files:
   how to run it, and asks first if that script belongs in another repository or this one isn't mine;
   and reports a missing file as perhaps on another computer rather than lost. Installed as
   `~/.claude/CLAUDE.md`.
+- `autoCompactWindow`, set to 600K tokens: how full the context can get before Claude Code compacts
+  the conversation. It goes in `~/.claude/settings.json`, so it's under [Install](#install) rather
+  than in a file here.
 
 <!-- rumdl-disable MD013 -->
 
@@ -56,6 +59,17 @@ permissions and other per-machine settings:
 ```
 
 It needs `jq` and `git`. The status line updates after Claude's next message.
+
+The auto-compact window, in the same file:
+
+```json
+"autoCompactWindow": 600000
+```
+
+This applies to every model, including ones released later. Claude Code lowers it to the model's
+maximum on a model with a smaller context window. A size saved for one model with `/autocompact`
+(kept under `modelSettings` in the same file) takes precedence for that model, so use
+`/autocompact` with no value to see what a session is using.
 
 My instructions:
 
@@ -127,6 +141,12 @@ Tokens matter because 400K is where Claude Code compacts by default, to keep lon
 and working well, and my own window is larger. So `ctx 420k (70%)` is red: there's room left, but
 it's time to finish up. The percentage matters when the window is smaller, as on a model with a
 200K maximum, which would otherwise compact while still green.
+
+**Auto-compact window**: 600K tokens, where Claude Code's default is 400K for models with a 1M
+context window. Some sessions get into the upper 400Ks, and being compacted unexpectedly is worse
+than the extra cost. At 600K it has never happened to me. That should compact at around 567K, since
+the documented trigger points for 400K and 1M are both about 33K below the window. 500K might be
+enough, but I haven't tried it. The status line's colours do the warning from 400K instead.
 
 **Quotas**: `5h: 96% until 6:10pm (3h 52m)`, then the same for `7d:` with the day before the
 time (`until Tue 8:00pm (3d 5h)`). The percentage is what's **left**, not what's used. Without a
