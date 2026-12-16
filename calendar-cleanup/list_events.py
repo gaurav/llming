@@ -106,7 +106,7 @@ def format_event_datetime(start_dt, end_dt):
 
 
 def read_masters(cal):
-    """Map each UID to its summary and whether it recurs.
+    """Map each UID to its original VEVENT, its summary and whether it recurs.
 
     Expanded occurrences don't carry RRULE, so whether a task repeats has to be
     read off the original VEVENTs. A series with a modified instance has two
@@ -118,6 +118,7 @@ def read_masters(cal):
         if uid in masters and event.get("recurrence-id") is not None:
             continue
         masters[uid] = {
+            "event": event,
             "summary": str(event.get("summary", "No title")),
             "recurring": event.get("rrule") is not None,
         }
@@ -149,8 +150,9 @@ def collect_tasks(ics_path, today):
 
     # Open the window two days early: a calendar-wide X-WR-TIMEZONE makes the library move UTC times
     # into that zone, which can put the earliest task on a date before any DTSTART in the file.
+    horizon = today + timedelta(days=HORIZON_DAYS)
     occurrences = recurring_ical_events.of(cal).between(
-        min(starts) - timedelta(days=2), today + timedelta(days=HORIZON_DAYS)
+        min(starts) - timedelta(days=2), horizon
     )
     logging.info("Expanded to %d occurrences", len(occurrences))
 
@@ -160,18 +162,25 @@ def collect_tasks(ics_path, today):
 
     rows = []
     for uid, master in masters.items():
-        if not by_uid[uid]:
-            # No occurrence in the window at all; fall back to nothing to show.
-            logging.warning("No occurrence found for %r", master["summary"])
+        dtstart = master["event"].get("dtstart")
+        if by_uid[uid]:
+            occurrence, upcoming = pick_occurrence(by_uid[uid], today)
+        elif dtstart and as_date(dtstart.dt) >= horizon:
+            # Starts past the window, so its own start is the next one due. Stretching the window
+            # to reach it would expand every endless series that far as well.
+            occurrence, upcoming = master["event"], True
+        else:
+            logging.warning(
+                "Leaving out %r: it has no occurrence left before %s", master["summary"], horizon
+            )
             continue
-        occurrence, upcoming = pick_occurrence(by_uid[uid], today)
-        dtend = occurrence.get("dtend")
         rows.append(
             {
                 # A modified instance carries its own summary; prefer it.
                 "summary": str(occurrence.get("summary", master["summary"])),
                 "start": occurrence.get("dtstart").dt,
-                "end": dtend.dt if dtend else None,
+                # .end also covers a task that has a DURATION, or neither that nor a DTEND.
+                "end": occurrence.end,
                 "recurring": master["recurring"],
                 "upcoming": upcoming,
             }

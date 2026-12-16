@@ -58,7 +58,8 @@ time and summary are shown.
   long-running habits), plus `RRULE ... UNTIL`, all-day versus timed events across two timezones,
   and a `RECURRENCE-ID` override. Hand-rolled `dateutil.rrule` code gets those subtly wrong.
 - **`HORIZON_DAYS = 400`**: far enough ahead that any series recurring annually or more often has
-  an instance inside the window. Widen it if a task ever repeats less often than yearly.
+  an instance inside the window. Widen it if a task ever repeats less often than yearly. A task
+  whose own `DTSTART` is past the horizon is listed at that `DTSTART`, without being expanded.
 - **No `tqdm`**: about 50 tasks and a few hundred occurrences. There's no loop long enough to want
   a progress bar.
 - **`--today`** overrides the current date. It exists so the tests can assert on fixed output

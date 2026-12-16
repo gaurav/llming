@@ -170,3 +170,46 @@ def test_earliest_task_survives_a_calendar_wide_time_zone(listing):
     )
     assert len(lines) == 2
     assert "Earliest" in lines[0]
+
+
+def test_task_beyond_the_horizon_is_listed(listing):
+    lines = listing(
+        """SUMMARY:Renew the passport
+        DTSTART;VALUE=DATE:20280820
+        DTEND;VALUE=DATE:20280821"""
+    )
+    assert lines == [" - In 743 days: Renew the passport -- Sun, Aug 20, 2028 (all day)"]
+
+
+def test_series_starting_beyond_the_horizon_is_listed_at_its_start(listing):
+    lines = listing(
+        """SUMMARY:Check the passport
+        DTSTART;VALUE=DATE:20280820
+        DURATION:P1D
+        RRULE:FREQ=WEEKLY"""
+    )
+    assert lines == [
+        " - In 743 days: Check the passport -- Sun, Aug 20, 2028 (all day)"
+        " (recurring, next occurrence)"
+    ]
+
+
+def test_series_with_every_occurrence_deleted_is_left_out(listing, caplog):
+    lines = listing(
+        """SUMMARY:Water the cactus
+        DTSTART;VALUE=DATE:20260801
+        RRULE:FREQ=WEEKLY;COUNT=1
+        EXDATE;VALUE=DATE:20260801"""
+    )
+    assert lines == []
+    assert "Leaving out 'Water the cactus'" in caplog.text
+
+
+def test_expanded_task_can_have_a_duration(listing):
+    lines = listing(
+        """SUMMARY:Sweep the porch
+        DTSTART;TZID=America/New_York:20260810T090000
+        DURATION:PT45M
+        RRULE:FREQ=WEEKLY"""
+    )
+    assert "from 9:00am to 9:45am EDT" in lines[0]
