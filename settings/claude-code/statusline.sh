@@ -13,6 +13,7 @@ c_yellow=$'\033[33m'
 # elsewhere is too close to c_red.
 c_orange=$'\033[38;2;240;128;48m'
 c_red=$'\033[1;31m'
+c_inverse=$'\033[7m'  # not blink (5): Claude Code drops it when it draws the status line
 c_cyan=$'\033[36m'
 c_opus=$'\033[38;2;232;106;160m'
 c_sonnet=$'\033[38;2;98;164;230m'
@@ -32,6 +33,9 @@ now=$(date +%s)
 ctx_yellow_at=200000
 ctx_orange_at=300000
 ctx_red_at=400000
+# From here the red is also inverted, to be hard to miss: about 117K tokens before a 600K
+# auto-compact window compacts.
+ctx_alarm_at=450000
 
 fmt_duration() {
   # seconds -> "Xd Yh" / "Xh Ym" / "Xm"
@@ -94,9 +98,11 @@ ctx_color() {
   local tokens=$1 pct=$2
   awk -v t="$tokens" -v p="$pct" \
     -v ty="$ctx_yellow_at" -v to="$ctx_orange_at" -v tr="$ctx_red_at" \
+    -v ta="$ctx_alarm_at" -v i="$c_inverse" \
     -v g="$c_green" -v y="$c_yellow" -v o="$c_orange" -v r="$c_red" \
     'BEGIN {
-      if (t+0 >= tr+0 || p+0 >= 75) print r;
+      if (t+0 >= ta+0) print i r;
+      else if (t+0 >= tr+0 || p+0 >= 75) print r;
       else if (t+0 >= to+0 || p+0 >= 60) print o;
       else if (t+0 >= ty+0 || p+0 >= 50) print y;
       else print g;

@@ -100,7 +100,7 @@ machine may already have one with additions of its own, so compare the two first
   skill's rules means checking that summary still agrees.
 - **The context colours assume 400K tokens is the recommended limit.** That's Claude Code's default
   auto-compact window for models with a 1M context window. If it changes, change `ctx_yellow_at`,
-  `ctx_orange_at` and `ctx_red_at` at the top of the script to match.
+  `ctx_orange_at`, `ctx_red_at` and `ctx_alarm_at` at the top of the script to match.
 - **Before Claude Code 2.1.336, the context percentage is of the model's maximum**, not of the
   auto-compact window, so it reads lower. The token count and the colours it sets are still right.
 
@@ -137,6 +137,9 @@ The count and the percentage share a colour, set by whichever of these is worse:
 | yellow | 200K              | 50%                              |
 | orange | 300K              | 60%                              |
 | red    | 400K              | 75%                              |
+
+From 450K tokens the red is also inverted (a solid red block), whatever the percentage. That is
+about 117K before my 600K window compacts, so it's the last call to finish up.
 
 Tokens matter because 400K is where Claude Code compacts by default, to keep long sessions cheaper
 and working well, and my own window is larger. So `ctx 420k (70%)` is red: there's room left, but
@@ -178,6 +181,9 @@ Tried and rejected:
 
 - **A background-coloured bar**, matching the oh-my-posh prompt, with the warning colours as
   chips. It looked worse than plain text on black.
+- **Blinking text** for the last context warning. Claude Code (2.1.348) drops the blink code when it
+  draws the status line. Its `refreshInterval` setting could make the script alternate between two
+  styles instead, but that would run `git status` every second in every session.
 - **Gold separators.** They were mistaken for warnings.
 - **Effort as a row of dots** (`•••◦◦`). They looked nice, but I only ever use `high`, so all I need
   is to notice when it isn't.

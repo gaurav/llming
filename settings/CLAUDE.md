@@ -308,17 +308,22 @@ small enough to round to `0k` (`total_input_tokens: 400`): each should show `ctx
 `ctx 0k (14%)`.
 
 For the context colours, try both sides of each token step with a low percentage (399999 and 400000
-at 67%: orange, then red), and a small window, where the percentage has to decide (148000 at 74% and
-150000 at 75%: orange, then red). Keep the small-window figures below about 83% of 200K: compaction
-comes first above that, so a higher red step would pass a test and never show in a real session.
-The payload has no field for the auto-compact window's size. `context_window_size` is the
-model's maximum, and `used_percentage` is already a share of the auto-compact window, so don't
-recompute it from the two.
+at 67%: orange, then red; 449999 and 450000 at 75%: red, then inverted red), and a small window,
+where the percentage has to decide (148000 at 74% and 150000 at 75%: orange, then red). Keep the
+small-window figures below about 83% of 200K: compaction comes first above that, so a higher red
+step would pass a test and never show in a real session. The payload has no field for the
+auto-compact window's size. `context_window_size` is the model's maximum, and `used_percentage` is
+already a share of the auto-compact window, so don't recompute it from the two.
 
 `cat -v` shows the escape codes, which is the only way to check colours without a human looking.
 Strip them with `perl -pe 's/\e\[[0-9;]*m//g'` to read the text. For git states, make throwaway
 repos (a bare remote plus clones that are clean, dirty, ahead and behind) and point
 `current_dir` at each.
+
+**`cat -v` shows what the script prints, not what Claude Code draws.** Claude Code re-renders the
+line and drops codes it doesn't support, such as blink (`\e[5m`). Before using a new kind of code,
+run `claude` under Python's `pty.fork()`, with `--settings` pointing `statusLine` at a script that
+prints it, and look for the code in the output.
 
 The `statusline-setup` agent that `/statusline` launches has no shell, so it can't run the script.
 Test its edits from the main session.
