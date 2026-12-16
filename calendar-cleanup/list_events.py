@@ -44,12 +44,28 @@ def normalize_datetime(dt):
     if dt is None:
         return datetime.min
     if isinstance(dt, datetime):
-        # Remove timezone info for comparison
+        # Remove timezone info for comparison; local_span has put every time in one zone
         return dt.replace(tzinfo=None) if dt.tzinfo else dt
     elif isinstance(dt, date):
         # Convert date to datetime at midnight
         return datetime.combine(dt, datetime.min.time())
     return datetime.min
+
+
+def to_local(dt):
+    """Move a time into this machine's zone. Dates are unchanged; a zoneless time is local."""
+    return dt.astimezone() if isinstance(dt, datetime) else dt
+
+
+def local_span(event):
+    """An event's start and end, in local time.
+
+    Every date comparison and every printed time goes through this. "Today" is a local date, so a
+    task's day has to be one too, and the calendar mixes time zones, so times only sort correctly
+    once they share one.
+    """
+    # .end also covers a task that has a DURATION, or neither that nor a DTEND.
+    return to_local(event.get("dtstart").dt), to_local(event.end)
 
 
 def as_date(dt):
@@ -127,9 +143,9 @@ def read_masters(cal):
 
 def pick_occurrence(occurrences, today):
     """The occurrence worth showing: the next one due, else the last one held."""
-    occurrences.sort(key=lambda o: normalize_datetime(o.get("dtstart").dt))
+    occurrences.sort(key=lambda o: normalize_datetime(local_span(o)[0]))
     for occurrence in occurrences:
-        if as_date(occurrence.get("dtstart").dt) >= today:
+        if as_date(local_span(occurrence)[0]) >= today:
             return occurrence, True
     return occurrences[-1], False
 
@@ -174,13 +190,13 @@ def collect_tasks(ics_path, today):
                 "Leaving out %r: it has no occurrence left before %s", master["summary"], horizon
             )
             continue
+        start, end = local_span(occurrence)
         rows.append(
             {
                 # A modified instance carries its own summary; prefer it.
                 "summary": str(occurrence.get("summary", master["summary"])),
-                "start": occurrence.get("dtstart").dt,
-                # .end also covers a task that has a DURATION, or neither that nor a DTEND.
-                "end": occurrence.end,
+                "start": start,
+                "end": end,
                 "recurring": master["recurring"],
                 "upcoming": upcoming,
             }

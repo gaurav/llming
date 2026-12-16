@@ -213,3 +213,44 @@ def test_expanded_task_can_have_a_duration(listing):
         RRULE:FREQ=WEEKLY"""
     )
     assert "from 9:00am to 9:45am EDT" in lines[0]
+
+
+def test_day_and_time_are_local_not_the_events_own_zone(listing):
+    """1am UTC on Aug 9 is 9pm on Aug 8 in New York, so it is due today."""
+    lines = listing(
+        """SUMMARY:Put the bins out
+        DTSTART:20260809T010000Z
+        DTEND:20260809T013000Z"""
+    )
+    assert lines == [" - Today: Put the bins out -- Sat, Aug 8, 2026 from 9:00pm to 9:30pm EDT"]
+
+
+def test_next_occurrence_is_chosen_by_local_date(listing):
+    """The Aug 8 (UTC) occurrence was yesterday evening here, so the next is this evening's."""
+    lines = listing(
+        """SUMMARY:Stretch
+        DTSTART:20260808T010000Z
+        DTEND:20260808T013000Z
+        RRULE:FREQ=DAILY"""
+    )
+    assert "Today: Stretch -- Sat, Aug 8, 2026 from 9:00pm" in lines[0]
+
+
+def test_tasks_in_different_zones_sort_by_when_they_happen(listing):
+    lines = listing(
+        """SUMMARY:Second
+        DTSTART;TZID=America/Chicago:20260810T093000
+        DTEND;TZID=America/Chicago:20260810T100000""",
+        """SUMMARY:First
+        DTSTART;TZID=America/New_York:20260810T100000
+        DTEND;TZID=America/New_York:20260810T103000""",
+    )
+    assert ["First" in lines[0], "Second" in lines[1]] == [True, True]
+
+
+def test_time_without_a_zone_is_taken_as_local(listing):
+    lines = listing(
+        """SUMMARY:Feed the cat
+        DTSTART:20260808T180000"""
+    )
+    assert lines == [" - Today: Feed the cat -- Sat, Aug 8, 2026 at 6:00pm EDT"]
