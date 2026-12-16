@@ -25,6 +25,12 @@ arrow_down=$'\xE2\x87\xA3'  # ⇣ U+21E3 DOWNWARDS DASHED ARROW (commits behind)
 
 now=$(date +%s)
 
+# Context sizes, in tokens, where the colour changes. Red is where Claude Code compacts a 1M-context
+# model by default (its "auto" auto-compact window), which it recommends for cost and performance.
+ctx_yellow_at=200000
+ctx_orange_at=300000
+ctx_red_at=400000
+
 fmt_duration() {
   # seconds -> "Xd Yh" / "Xh Ym" / "Xm"
   local secs=$1
@@ -73,6 +79,23 @@ pct_color() {
       else if (p+0 < 75) print y;
       else if (p+0 < 90) print o;
       else print r;
+    }'
+}
+
+ctx_color() {
+  # tokens in context, percentage of the auto-compact window -> the more severe colour of the two.
+  # The token steps warn near the recommended size even when the window is set larger. The
+  # percentage steps (the same as pct_color's) warn before compaction when the window is smaller
+  # than that, e.g. on a 200K model. No token count leaves just the percentage.
+  local tokens=$1 pct=$2
+  awk -v t="$tokens" -v p="$pct" \
+    -v ty="$ctx_yellow_at" -v to="$ctx_orange_at" -v tr="$ctx_red_at" \
+    -v g="$c_green" -v y="$c_yellow" -v o="$c_orange" -v r="$c_red" \
+    'BEGIN {
+      if (t+0 >= tr+0 || p+0 >= 90) print r;
+      else if (t+0 >= to+0 || p+0 >= 75) print o;
+      else if (t+0 >= ty+0 || p+0 >= 50) print y;
+      else print g;
     }'
 }
 
@@ -131,6 +154,8 @@ fi
 [ -z "$left" ] && left="${c_dim}no branch${c_reset}"
 
 # ---- context window ----
+# used_percentage is of the auto-compact window, so it says how close compaction is. (Before Claude
+# Code 2.1.336 it was of the model's maximum.) The payload doesn't give the window's size.
 ctx_used=$(echo "$input" | jq -r '.context_window.used_percentage // empty')
 # total_input_tokens is what's in the window now (the latest API response's input plus cache
 # reads and writes), not a session total: the docs say so, and used_percentage is the same sum.
@@ -138,7 +163,7 @@ ctx_in=$(echo "$input" | jq -r '.context_window.total_input_tokens // empty')
 
 ctx_seg=""
 if [ -n "$ctx_used" ]; then
-  ctx_color=$(pct_color "$ctx_used")
+  ctx_col=$(ctx_color "$ctx_in" "$ctx_used")
   ctx_used_round=$(awk -v v="$ctx_used" 'BEGIN{printf "%.0f", v}')
   # a session always has some context (a system prompt at least), so a missing or zero count
   # means it wasn't reported: show just the percentage, not "0k". Test the rounded count, not the
@@ -146,9 +171,9 @@ if [ -n "$ctx_used" ]; then
   ctx_k_used=""
   [ -n "$ctx_in" ] && ctx_k_used=$(awk -v v="$ctx_in" 'BEGIN{printf "%.0f", v/1000}')
   if [ -n "$ctx_k_used" ] && [ "$ctx_k_used" != "0" ]; then
-    ctx_seg="${c_sep}ctx${c_reset} ${c_dim}${ctx_k_used}k${c_reset} ${c_dim}(${c_reset}${ctx_color}${ctx_used_round}%${c_reset}${c_dim})${c_reset}"
+    ctx_seg="${c_sep}ctx${c_reset} ${ctx_col}${ctx_k_used}k${c_reset} ${c_dim}(${c_reset}${ctx_col}${ctx_used_round}%${c_reset}${c_dim})${c_reset}"
   else
-    ctx_seg="${c_sep}ctx${c_reset} ${ctx_color}${ctx_used_round}%${c_reset}"
+    ctx_seg="${c_sep}ctx${c_reset} ${ctx_col}${ctx_used_round}%${c_reset}"
   fi
 fi
 

@@ -294,7 +294,7 @@ here are `workspace.current_dir`, `context_window.used_percentage` and `.total_i
 ```bash
 N=$(date +%s)
 jq -n --argjson now "$N" '{workspace: {current_dir: "'"$PWD"'"},
-  context_window: {used_percentage: 42, total_input_tokens: 84000},
+  context_window: {used_percentage: 14, total_input_tokens: 84000},
   rate_limits: {five_hour: {used_percentage: 4, resets_at: ($now + 13920)},
                 seven_day: {used_percentage: 20, resets_at: ($now + 277200)}},
   model: {display_name: "Opus 5.5"}, effort: {level: "high"}}' \
@@ -304,8 +304,14 @@ jq -n --argjson now "$N" '{workspace: {current_dir: "'"$PWD"'"},
 Also try a quota with no `resets_at` (`five_hour: {used_percentage: 4}`). The docs say Claude Code
 sends both fields or drops the window, but the script is meant to show just the percentage, not
 `until  (now)`. Likewise try a context window with no `total_input_tokens`, a zero one, or one
-small enough to round to `0k` (`total_input_tokens: 400`): each should show `ctx 42%`, not
-`ctx 0k (42%)`.
+small enough to round to `0k` (`total_input_tokens: 400`): each should show `ctx 14%`, not
+`ctx 0k (14%)`.
+
+For the context colours, try both sides of each token step with a low percentage (399999 and 400000
+at 67%: orange, then red), and a small window, where the percentage has to decide (180000 at 90%:
+red). The payload has no field for the auto-compact window's size. `context_window_size` is the
+model's maximum, and `used_percentage` is already a share of the auto-compact window, so don't
+recompute it from the two.
 
 `cat -v` shows the escape codes, which is the only way to check colours without a human looking.
 Strip them with `perl -pe 's/\e\[[0-9;]*m//g'` to read the text. For git states, make throwaway

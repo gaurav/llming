@@ -2,9 +2,9 @@
 
 My [Claude Code](https://claude.com/claude-code) setup, in two files:
 
-- `statusline.sh`, my status line: one line under the input box showing the git branch, how full
-  the context window is, how much of the 5-hour and 7-day quotas is left, and which model and
-  effort level are running.
+- `statusline.sh`, my status line: one line under the input box showing the git branch, how much
+  context is in use and how close that is to auto-compaction, how much of the 5-hour and 7-day
+  quotas is left, and which model and effort level are running.
 - `user-CLAUDE.md`, the instructions I give Claude Code in every session on every machine: use
   several commits where they help; write PRs with the `pr-update` skill; open a PR only when I ask
   for one, and always as a draft; record a failed approach in the commit messages and, where someone
@@ -29,7 +29,7 @@ My [Claude Code](https://claude.com/claude-code) setup, in two files:
 <!-- rumdl-disable MD013 -->
 
 ```text
-main ⇡1 ♦ ctx 84k (42%) ♦ 5h: 96% until 6:10pm (3h 52m) ♦ 7d: 80% until Tue 8:00pm (3d 5h) ♦ Opus 5.5 [high]
+main ⇡1 ♦ ctx 84k (14%) ♦ 5h: 96% until 6:10pm (3h 52m) ♦ 7d: 80% until Tue 8:00pm (3d 5h) ♦ Opus 5.5 [high]
 ```
 
 <!-- rumdl-enable MD013 -->
@@ -84,6 +84,11 @@ machine may already have one with additions of its own, so compare the two first
 - **`user-CLAUDE.md` defers to the [`pr-update`](../../skills/pr-update/SKILL.md) skill** on PR
   titles and descriptions, keeping only a two-line summary for a machine without it. Changing the
   skill's rules means checking that summary still agrees.
+- **The context colours assume 400K tokens is the recommended limit.** That's Claude Code's default
+  auto-compact window for models with a 1M context window. If it changes, change `ctx_yellow_at`,
+  `ctx_orange_at` and `ctx_red_at` at the top of the script to match.
+- **Before Claude Code 2.1.336, the context percentage is of the model's maximum**, not of the
+  auto-compact window, so it reads lower. The token count and the colours it sets are still right.
 
 ## Preferences
 
@@ -102,10 +107,26 @@ is working:
 
 No PR number: Claude Code already shows it.
 
-**Context**: `ctx 84k (42%)`, the tokens used, then the share of the context window that is,
-rounded to a whole percent. No maximum: the percentage already says it. Without a token count, or
-with one small enough to round to `0k`, just the percentage (`ctx 42%`), since a count of `0k` would
-be wrong: every session has some context.
+**Context**: `ctx 84k (14%)`, the tokens used, then the share of the
+[auto-compact window](https://code.claude.com/docs/en/model-config#set-the-auto-compact-window)
+that is, rounded to a whole percent. The percentage says how close Claude Code is to compacting the
+conversation, which it does a little before 100%. Never the model's maximum, which I don't expect
+to reach. Without a token count, or with one small enough to round to `0k`, just the percentage
+(`ctx 14%`), since a count of `0k` would be wrong: every session has some context.
+
+The count and the percentage share a colour, set by whichever of these is worse:
+
+| Colour | Tokens in context | Share of the auto-compact window |
+| ------ | ----------------- | -------------------------------- |
+| green  | under 200K        | under 50%                        |
+| yellow | 200K              | 50%                              |
+| orange | 300K              | 75%                              |
+| red    | 400K              | 90%                              |
+
+Tokens matter because 400K is where Claude Code compacts by default, to keep long sessions cheaper
+and working well, and my own window is larger. So `ctx 420k (70%)` is red: there's room left, but
+it's time to finish up. The percentage matters when the window is smaller, as on a model with a
+200K maximum, which would otherwise compact while still green.
 
 **Quotas**: `5h: 96% until 6:10pm (3h 52m)`, then the same for `7d:` with the day before the
 time (`until Tue 8:00pm (3d 5h)`). The percentage is what's **left**, not what's used. Without a
@@ -123,9 +144,9 @@ level, so it takes the model's colour. **Any other level is bright white**, so a
 stands out.
 
 **Colours**, by role. The headers (`ctx`, `5h:`, `7d:`) and the `♦` are bright white. Supporting
-text (`84k`, the brackets, `until …`) is dimmed. Every percentage is coloured by how much has been
-**used**: green under 50%, yellow to 75%, orange to 90%, red above. That's true even where the
-number shown is what's left, so the colour warns as the quota runs out.
+text (the brackets, `until …`) is dimmed. Context has its own colours, above. A quota's percentage
+is coloured by how much has been **used**: green under 50%, yellow to 75%, orange to 90%, red
+above. The number shown is what's left, so the colour warns as the quota runs out.
 
 Tried and rejected:
 
