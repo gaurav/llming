@@ -73,12 +73,26 @@ def as_date(dt):
     return dt.date() if isinstance(dt, datetime) else dt
 
 
-def calculate_days_until(dt, today):
-    """Calculate days from today to the given date."""
-    if dt is None:
+def last_day(start, end):
+    """The last date a task touches.
+
+    An all-day task's end is the day after it finishes, and a timed one ending at midnight is over
+    before that day begins, so step back from the end before taking its date.
+    """
+    if end is None:
+        return as_date(start)
+    step = timedelta(microseconds=1) if isinstance(end, datetime) else timedelta(days=1)
+    return max(as_date(start), as_date(end - step))
+
+
+def calculate_days_until(start, today, end=None):
+    """Days from today to a task: to its start, 0 while it runs, then back to its last day."""
+    if start is None:
         return None
 
-    return (as_date(dt) - today).days
+    if today < as_date(start):
+        return (as_date(start) - today).days
+    return min((last_day(start, end) - today).days, 0)
 
 
 def format_days_until(days_until):
@@ -142,10 +156,10 @@ def read_masters(cal):
 
 
 def pick_occurrence(occurrences, today):
-    """The occurrence worth showing: the next one due, else the last one held."""
+    """The occurrence worth showing: the one in progress or next due, else the last one held."""
     occurrences.sort(key=lambda o: normalize_datetime(local_span(o)[0]))
     for occurrence in occurrences:
-        if as_date(local_span(occurrence)[0]) >= today:
+        if last_day(*local_span(occurrence)) >= today:
             return occurrence, True
     return occurrences[-1], False
 
@@ -202,17 +216,29 @@ def collect_tasks(ics_path, today):
             }
         )
 
-    rows.sort(key=lambda row: normalize_datetime(row["start"]))
+    # Sort by day count before start time, so a long task sits where its "In progress" or "3 days
+    # ago" says it should, not back where it began.
+    rows.sort(
+        key=lambda row: (
+            calculate_days_until(row["start"], today, row["end"]),
+            normalize_datetime(row["start"]),
+        )
+    )
     return rows
 
 
 def format_task(row, today):
     """Render one task as a single scannable line."""
-    days_str = format_days_until(calculate_days_until(row["start"], today))
+    days_until = calculate_days_until(row["start"], today, row["end"])
+    in_progress = days_until == 0 and as_date(row["start"]) < today
+    days_str = "In progress" if in_progress else format_days_until(days_until)
     date_str = format_event_datetime(row["start"], row["end"])
     line = f" - {days_str}: {row['summary']} -- {date_str}"
     if row["recurring"]:
-        state = "next occurrence" if row["upcoming"] else "series ended"
+        if in_progress:
+            state = "current occurrence"
+        else:
+            state = "next occurrence" if row["upcoming"] else "series ended"
         line += f" (recurring, {state})"
     return line
 

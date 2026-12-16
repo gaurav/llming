@@ -254,3 +254,62 @@ def test_time_without_a_zone_is_taken_as_local(listing):
         DTSTART:20260808T180000"""
     )
     assert lines == [" - Today: Feed the cat -- Sat, Aug 8, 2026 at 6:00pm EDT"]
+
+
+@pytest.mark.parametrize(
+    "today,expected",
+    [
+        (date(2026, 8, 5), "Tomorrow"),
+        (date(2026, 8, 6), "Today"),
+        (date(2026, 8, 7), "In progress"),
+        (date(2026, 8, 10), "In progress"),
+        (date(2026, 8, 11), "Yesterday"),
+        (date(2026, 8, 12), "2 days ago"),
+    ],
+)
+def test_multi_day_task_is_judged_by_its_whole_span(listing, today, expected):
+    """Runs Aug 6-10: an all-day DTEND is the day after the last one."""
+    lines = listing(
+        """SUMMARY:Paint the fence
+        DTSTART;VALUE=DATE:20260806
+        DTEND;VALUE=DATE:20260811""",
+        today=today,
+    )
+    assert lines[0].startswith(f" - {expected}: Paint the fence")
+
+
+def test_recurring_task_in_progress_is_not_skipped(listing):
+    lines = listing(
+        """SUMMARY:Do the accounts
+        DTSTART;VALUE=DATE:20260808
+        DTEND;VALUE=DATE:20260813
+        RRULE:FREQ=MONTHLY""",
+        today=date(2026, 8, 10),
+    )
+    assert lines[0].startswith(" - In progress: Do the accounts -- Sat, Aug 8, 2026")
+    assert "(recurring, current occurrence" in lines[0]
+
+
+def test_task_ending_at_midnight_is_over_the_next_day(listing):
+    lines = listing(
+        """SUMMARY:Bake bread
+        DTSTART;TZID=America/New_York:20260807T220000
+        DTEND;TZID=America/New_York:20260808T000000"""
+    )
+    assert lines[0].startswith(" - Yesterday: Bake bread")
+
+
+def test_list_order_follows_the_day_counts(listing):
+    """A long task that began first still belongs with today's while it is running."""
+    lines = listing(
+        """SUMMARY:Long
+        DTSTART;VALUE=DATE:20260801
+        DTEND;VALUE=DATE:20260811""",
+        """SUMMARY:Short
+        DTSTART;VALUE=DATE:20260805
+        DTEND;VALUE=DATE:20260806""",
+    )
+    assert [line.split(" --")[0] for line in lines] == [
+        " - 3 days ago: Short",
+        " - In progress: Long",
+    ]

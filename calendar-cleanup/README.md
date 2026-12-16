@@ -33,7 +33,8 @@ Each line reads like this:
  - 34 days ago: Water the fern -- Sun, Jul 5, 2026 (all day)
 ```
 
-Dates and times are shown in this computer's time zone, whatever zone the task was created in.
+Dates and times are shown in this computer's time zone, whatever zone the task was created in. A
+task spanning several days reads `In progress` while it runs, and its age counts from its last day.
 Anything more than a couple of weeks old is a candidate to delete or reschedule.
 
 To run the tests: `uv run pytest calendar-cleanup`.

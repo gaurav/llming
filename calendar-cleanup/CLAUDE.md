@@ -38,8 +38,8 @@ every single week, burying the tasks that genuinely need attention. So:
 1. Read the calendar and note, per `UID`, whether that task has an `RRULE`. (Expanded occurrences
    don't carry `RRULE`, so this has to come from the original `VEVENT`s.)
 2. Expand the whole calendar from its earliest `DTSTART` to `HORIZON_DAYS` past today.
-3. Group the occurrences by `UID` and pick, for each task, **the next occurrence due — or, if the
-   series has run out, the last one that ever happened.**
+3. Group the occurrences by `UID` and pick, for each task, **the occurrence in progress or next due
+   — or, if the series has run out, the last one that ever happened.**
 
 That second branch is deliberate. A repeating task whose `RRULE` ended in 2024 is precisely the
 kind of leftover worth clearing, so it should surface as old rather than be hidden.
