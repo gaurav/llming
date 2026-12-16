@@ -147,8 +147,10 @@ def collect_tasks(ics_path, today):
     if not starts:
         return []
 
+    # Open the window two days early: a calendar-wide X-WR-TIMEZONE makes the library move UTC times
+    # into that zone, which can put the earliest task on a date before any DTSTART in the file.
     occurrences = recurring_ical_events.of(cal).between(
-        min(starts), today + timedelta(days=HORIZON_DAYS)
+        min(starts) - timedelta(days=2), today + timedelta(days=HORIZON_DAYS)
     )
     logging.info("Expanded to %d occurrences", len(occurrences))
 

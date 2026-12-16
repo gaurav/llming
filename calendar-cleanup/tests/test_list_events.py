@@ -33,6 +33,28 @@ def by_summary(rows):
     return {row["summary"]: row for row in rows}
 
 
+@pytest.fixture
+def listing(tmp_path):
+    """List a calendar made of the given VEVENT bodies, one line per task.
+
+    For cases about one event's dates, which read better beside the assertion than in the shared
+    fixture calendar.
+    """
+
+    def run(*events, today=TODAY, header=""):
+        lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Test//EN", *header.split()]
+        for number, event in enumerate(events):
+            lines += ["BEGIN:VEVENT", f"UID:inline-{number}@example.invalid"]
+            lines += [line.strip() for line in event.strip().splitlines()]
+            lines.append("END:VEVENT")
+        lines.append("END:VCALENDAR")
+        path = tmp_path / "inline.ics"
+        path.write_text("\r\n".join(lines) + "\r\n")
+        return [format_task(row, today) for row in collect_tasks(path, today)]
+
+    return run
+
+
 def test_every_task_appears_once(rows):
     """Seven UIDs in the fixture; the modified instance must not add an eighth."""
     assert len(rows) == 7
@@ -133,3 +155,18 @@ def test_cli_runs_and_lists_every_task():
 def test_cli_rejects_a_missing_file():
     result = CliRunner().invoke(main, ["--input", "does-not-exist.ics"])
     assert result.exit_code != 0
+
+
+def test_earliest_task_survives_a_calendar_wide_time_zone(listing):
+    """X-WR-TIMEZONE moves the first task back to Jun 30, the day before its UTC date."""
+    lines = listing(
+        """SUMMARY:Earliest
+        DTSTART:20260701T010000Z
+        DTEND:20260701T013000Z""",
+        """SUMMARY:Later
+        DTSTART:20260820T010000Z
+        DTEND:20260820T013000Z""",
+        header="X-WR-TIMEZONE:America/Los_Angeles",
+    )
+    assert len(lines) == 2
+    assert "Earliest" in lines[0]
