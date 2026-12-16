@@ -308,8 +308,10 @@ small enough to round to `0k` (`total_input_tokens: 400`): each should show `ctx
 `ctx 0k (14%)`.
 
 For the context colours, try both sides of each token step with a low percentage (399999 and 400000
-at 67%: orange, then red), and a small window, where the percentage has to decide (180000 at 90%:
-red). The payload has no field for the auto-compact window's size. `context_window_size` is the
+at 67%: orange, then red), and a small window, where the percentage has to decide (148000 at 74% and
+150000 at 75%: orange, then red). Keep the small-window figures below about 83% of 200K: compaction
+comes first above that, so a higher red step would pass a test and never show in a real session.
+The payload has no field for the auto-compact window's size. `context_window_size` is the
 model's maximum, and `used_percentage` is already a share of the auto-compact window, so don't
 recompute it from the two.
 

@@ -85,15 +85,17 @@ pct_color() {
 ctx_color() {
   # tokens in context, percentage of the auto-compact window -> the more severe colour of the two.
   # The token steps warn near the recommended size even when the window is set larger. The
-  # percentage steps (the same as pct_color's) warn before compaction when the window is smaller
-  # than that, e.g. on a 200K model. No token count leaves just the percentage.
+  # percentage steps warn before compaction when the window is smaller than that, e.g. on a 200K
+  # model. They are lower than pct_color's because compaction comes about 33K tokens below the
+  # window, which is only about 83% of 200K: red at 90% would never show. No token count leaves
+  # just the percentage.
   local tokens=$1 pct=$2
   awk -v t="$tokens" -v p="$pct" \
     -v ty="$ctx_yellow_at" -v to="$ctx_orange_at" -v tr="$ctx_red_at" \
     -v g="$c_green" -v y="$c_yellow" -v o="$c_orange" -v r="$c_red" \
     'BEGIN {
-      if (t+0 >= tr+0 || p+0 >= 90) print r;
-      else if (t+0 >= to+0 || p+0 >= 75) print o;
+      if (t+0 >= tr+0 || p+0 >= 75) print r;
+      else if (t+0 >= to+0 || p+0 >= 60) print o;
       else if (t+0 >= ty+0 || p+0 >= 50) print y;
       else print g;
     }'

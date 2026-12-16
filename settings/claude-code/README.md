@@ -124,9 +124,10 @@ No PR number: Claude Code already shows it.
 **Context**: `ctx 84k (14%)`, the tokens used, then the share of the
 [auto-compact window](https://code.claude.com/docs/en/model-config#set-the-auto-compact-window)
 that is, rounded to a whole percent. The percentage says how close Claude Code is to compacting the
-conversation, which it does a little before 100%. Never the model's maximum, which I don't expect
-to reach. Without a token count, or with one small enough to round to `0k`, just the percentage
-(`ctx 14%`), since a count of `0k` would be wrong: every session has some context.
+conversation, which it does about 33K tokens below the window: around 94% of my 600K window, but
+around 83% of a 200K one. Never the model's maximum, which I don't expect to reach. Without a token
+count, or with one small enough to round to `0k`, just the percentage (`ctx 14%`), since a count of
+`0k` would be wrong: every session has some context.
 
 The count and the percentage share a colour, set by whichever of these is worse:
 
@@ -134,18 +135,21 @@ The count and the percentage share a colour, set by whichever of these is worse:
 | ------ | ----------------- | -------------------------------- |
 | green  | under 200K        | under 50%                        |
 | yellow | 200K              | 50%                              |
-| orange | 300K              | 75%                              |
-| red    | 400K              | 90%                              |
+| orange | 300K              | 60%                              |
+| red    | 400K              | 75%                              |
 
 Tokens matter because 400K is where Claude Code compacts by default, to keep long sessions cheaper
 and working well, and my own window is larger. So `ctx 420k (70%)` is red: there's room left, but
 it's time to finish up. The percentage matters when the window is smaller, as on a model with a
-200K maximum, which would otherwise compact while still green.
+200K maximum, which would otherwise compact while still green. Its steps are lower than a quota's
+so that red starts at 150K there, before compaction at around 167K. That also makes a 400K window
+turn red early, at 300K.
 
 **Auto-compact window**: 600K tokens, where Claude Code's default is 400K for models with a 1M
 context window. Some sessions get into the upper 400Ks, and being compacted unexpectedly is worse
 than the extra cost. At 600K it has never happened to me. That should compact at around 567K, since
-the documented trigger points for 400K and 1M are both about 33K below the window. 500K might be
+the documented trigger points for 400K and 1M are both about 33K below the window. (The figures for
+200K above assume the same gap, which isn't documented for that size.) 500K might be
 enough, but I haven't tried it. The status line's colours do the warning from 400K instead.
 
 **Quotas**: `5h: 96% until 6:10pm (3h 52m)`, then the same for `7d:` with the day before the
