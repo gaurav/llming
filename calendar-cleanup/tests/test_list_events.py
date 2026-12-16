@@ -313,3 +313,41 @@ def test_list_order_follows_the_day_counts(listing):
         " - 3 days ago: Short",
         " - In progress: Long",
     ]
+
+
+def test_timed_task_ending_on_a_later_day_shows_both_dates(listing):
+    lines = listing(
+        """SUMMARY:Dry the herbs
+        DTSTART;TZID=America/New_York:20260806T090000
+        DTEND;TZID=America/New_York:20260811T170000"""
+    )
+    assert lines[0].endswith(
+        "-- Thu, Aug 6, 2026 at 9:00am to Tue, Aug 11, 2026 at 5:00pm EDT"
+    )
+
+
+def test_all_day_task_spanning_days_shows_its_last_day(listing):
+    lines = listing(
+        """SUMMARY:Paint the fence
+        DTSTART;VALUE=DATE:20260806
+        DTEND;VALUE=DATE:20260811"""
+    )
+    assert lines[0].endswith("-- Thu, Aug 6, 2026 to Mon, Aug 10, 2026 (all day)")
+
+
+def test_task_ending_at_midnight_shows_one_date(listing):
+    lines = listing(
+        """SUMMARY:Bake bread
+        DTSTART;TZID=America/New_York:20260807T220000
+        DTEND;TZID=America/New_York:20260808T000000"""
+    )
+    assert lines[0].endswith("-- Fri, Aug 7, 2026 from 10:00pm to 12:00am EDT")
+
+
+def test_zone_label_matches_the_end_time_across_a_clock_change(listing):
+    lines = listing(
+        """SUMMARY:Age the cheese
+        DTSTART;TZID=America/New_York:20261031T090000
+        DTEND;TZID=America/New_York:20261102T170000"""
+    )
+    assert lines[0].endswith("to Mon, Nov 2, 2026 at 5:00pm EST")

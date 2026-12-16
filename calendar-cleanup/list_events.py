@@ -110,25 +110,42 @@ def format_days_until(days_until):
     return f"In {days_until} days"
 
 
+def format_date(dt):
+    return dt.strftime("%a, %b %-d, %Y")
+
+
+def format_time(dt):
+    return dt.strftime("%-I:%M%p").lower()
+
+
 def format_event_datetime(start_dt, end_dt):
     """Format start and end times in short locale format."""
     if start_dt is None:
         return "Unknown date"
 
+    date_part = format_date(start_dt)
+    end_day = last_day(start_dt, end_dt)
+    several_days = end_day != as_date(start_dt)
+
     # Check if it's a date-only event
     if not isinstance(start_dt, datetime):
         # All-day event
-        return start_dt.strftime("%a, %b %-d, %Y (all day)")
+        if several_days:
+            return f"{date_part} to {format_date(end_day)} (all day)"
+        return f"{date_part} (all day)"
 
     # Format: "Sat, Feb 23, 2026 from 2:30pm to 3:30pm EST"
-    date_part = start_dt.strftime("%a, %b %-d, %Y")
-    start_time = start_dt.strftime("%-I:%M%p").lower()
-    tz_abbr = start_dt.strftime("%Z") if start_dt.tzinfo else ""
+    start_time = format_time(start_dt)
+    # The label follows the last time printed, and a clock change can fall between the two.
+    labelled = end_dt if several_days else start_dt
+    tz_abbr = labelled.strftime("%Z") if labelled.tzinfo else ""
 
     # Expansion gives a task with no DTEND a zero-length one; that reads as a
     # moment, not a range.
-    if isinstance(end_dt, datetime) and end_dt != start_dt:
-        when = f"{date_part} from {start_time} to {end_dt.strftime('%-I:%M%p').lower()}"
+    if several_days:
+        when = f"{date_part} at {start_time} to {format_date(end_dt)} at {format_time(end_dt)}"
+    elif isinstance(end_dt, datetime) and end_dt != start_dt:
+        when = f"{date_part} from {start_time} to {format_time(end_dt)}"
     else:
         when = f"{date_part} at {start_time}"
 
