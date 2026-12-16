@@ -140,3 +140,27 @@ recreated **without** the config file. Not every machine uses the same tools, so
 the preferences themselves in plain words. The config file is one way of expressing those
 preferences. Edits to a machine's startup files (`~/.zshrc`) are not committed: the README shows the
 lines to add instead.
+
+## Checking this machine's CLAUDE.md and vimrc
+
+**Once per session in this repository, before the first commit, run this from the repository
+root.** It prints nothing when they match this checkout, so say something only when it does:
+
+```bash
+cmp -s settings/claude-code/user-CLAUDE.md ~/.claude/CLAUDE.md \
+  || echo "~/.claude/CLAUDE.md is missing or differs from settings/claude-code/user-CLAUDE.md"
+for v in ~/.vimrc ~/.vim/vimrc; do  # Vim reads ~/.vim/vimrc only when there is no ~/.vimrc
+  if [ -e "$v" ]; then
+    cmp -s settings/vim/vimrc "$v" || echo "$v, which Vim loads, differs from settings/vim/vimrc"
+    break
+  fi
+done
+```
+
+`~/.claude/CLAUDE.md` is checked because it can change without my noticing: Claude Code and its
+agents edit it in place. The vimrc is checked whichever file Vim loads, since a stray `~/.vimrc`
+hides an installed `~/.vim/vimrc` without a word; a machine with neither has no config to compare.
+Everything else is left out on purpose, the status line and Terminal profiles included: a machine
+may keep its own version of those, so they are compared only when that tool is being changed, as
+`settings/CLAUDE.md` describes. For a line the check prints, ask which way it should go, as for any
+other copy.
