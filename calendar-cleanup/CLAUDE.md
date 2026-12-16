@@ -24,7 +24,7 @@ Found 53 tasks:
  - 34 days ago: Water the fern -- Sun, Jul 5, 2026 (all day)
  - Today: Call about the bicycle -- Sat, Aug 8, 2026 at 2:00pm EDT
  - In 12 days: Sharpen the kitchen knives -- Thu, Aug 20, 2026 (all day)
- - In 18 days: [R] Tidy the workbench -- Wed, Aug 26, 2026 from 8:00pm to 8:30pm EDT (recurring, next occurrence)
+ - In 18 days: [R] Tidy the workbench -- Wed, Aug 26, 2026 from 8:00pm to 8:30pm EDT (recurring, next occurrence; 1 past occurrence still on calendar, latest Wed, Aug 5, 2026)
 ```
 
 <!-- rumdl-enable MD013 -->
@@ -43,6 +43,10 @@ every single week, burying the tasks that genuinely need attention. So:
 
 That second branch is deliberate. A repeating task whose `RRULE` ended in 2024 is precisely the
 kind of leftover worth clearing, so it should surface as old rather than be hidden.
+
+The first branch can hide a missed occurrence behind the next one, so a live series also reports how
+many past occurrences are still on the calendar. Finished ones get deleted, which leaves an
+`EXDATE`, so one that is still there was probably never done.
 
 Non-recurring tasks fall out of the same rule for free: they expand to exactly one occurrence, so
 there's no separate code path.

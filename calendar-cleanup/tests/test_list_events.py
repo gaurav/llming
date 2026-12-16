@@ -112,8 +112,8 @@ def test_all_day_task_is_labelled(by_summary):
 
 
 def test_recurring_suffixes(by_summary):
-    assert format_task(by_summary["[R] Tidy the workbench"], TODAY).endswith(
-        "(recurring, next occurrence)"
+    assert "(recurring, next occurrence;" in format_task(
+        by_summary["[R] Tidy the workbench"], TODAY
     )
     assert format_task(
         by_summary["[R] Replace the smoke alarm battery"], TODAY
@@ -351,3 +351,40 @@ def test_zone_label_matches_the_end_time_across_a_clock_change(listing):
         DTEND;TZID=America/New_York:20261102T170000"""
     )
     assert lines[0].endswith("to Mon, Nov 2, 2026 at 5:00pm EST")
+
+
+def test_past_occurrences_still_on_the_calendar_are_counted(listing):
+    """Jul 25 was deleted; Jul 18 and Aug 1 were not."""
+    lines = listing(
+        """SUMMARY:Mow the lawn
+        DTSTART;VALUE=DATE:20260718
+        RRULE:FREQ=WEEKLY
+        EXDATE;VALUE=DATE:20260725"""
+    )
+    assert lines == [
+        " - Today: Mow the lawn -- Sat, Aug 8, 2026 (all day) (recurring, next occurrence;"
+        " 2 past occurrences still on calendar, latest Sat, Aug 1, 2026)"
+    ]
+
+
+def test_one_past_occurrence_reads_as_singular(listing):
+    lines = listing(
+        """SUMMARY:Service the boiler
+        DTSTART;VALUE=DATE:20250731
+        RRULE:FREQ=YEARLY
+        EXDATE;VALUE=DATE:20250731"""
+    )
+    assert lines[0].endswith(
+        "(recurring, next occurrence; 1 past occurrence still on calendar, latest"
+        " Fri, Jul 31, 2026)"
+    )
+
+
+def test_ended_series_does_not_count_past_occurrences(listing):
+    """Its last occurrence already shows as old, so a count would only add noise."""
+    lines = listing(
+        """SUMMARY:Water the seedlings
+        DTSTART;VALUE=DATE:20260701
+        RRULE:FREQ=WEEKLY;COUNT=3"""
+    )
+    assert lines[0].endswith("(recurring, series ended)")

@@ -173,12 +173,16 @@ def read_masters(cal):
 
 
 def pick_occurrence(occurrences, today):
-    """The occurrence worth showing: the one in progress or next due, else the last one held."""
+    """The occurrence worth showing: the one in progress or next due, else the last one held.
+
+    Returns it, whether it is still to finish, and the occurrences before it. Finished occurrences
+    get deleted from the calendar, so any still there before a live one were probably missed.
+    """
     occurrences.sort(key=lambda o: normalize_datetime(local_span(o)[0]))
-    for occurrence in occurrences:
+    for index, occurrence in enumerate(occurrences):
         if last_day(*local_span(occurrence)) >= today:
-            return occurrence, True
-    return occurrences[-1], False
+            return occurrence, True, occurrences[:index]
+    return occurrences[-1], False, occurrences[:-1]
 
 
 def collect_tasks(ics_path, today):
@@ -211,11 +215,11 @@ def collect_tasks(ics_path, today):
     for uid, master in masters.items():
         dtstart = master["event"].get("dtstart")
         if by_uid[uid]:
-            occurrence, upcoming = pick_occurrence(by_uid[uid], today)
+            occurrence, upcoming, past = pick_occurrence(by_uid[uid], today)
         elif dtstart and as_date(dtstart.dt) >= horizon:
             # Starts past the window, so its own start is the next one due. Stretching the window
             # to reach it would expand every endless series that far as well.
-            occurrence, upcoming = master["event"], True
+            occurrence, upcoming, past = master["event"], True, []
         else:
             logging.warning(
                 "Leaving out %r: it has no occurrence left before %s", master["summary"], horizon
@@ -230,6 +234,8 @@ def collect_tasks(ics_path, today):
                 "end": end,
                 "recurring": master["recurring"],
                 "upcoming": upcoming,
+                "past_count": len(past),
+                "latest_past": local_span(past[-1])[0] if past else None,
             }
         )
 
@@ -256,6 +262,13 @@ def format_task(row, today):
             state = "current occurrence"
         else:
             state = "next occurrence" if row["upcoming"] else "series ended"
+        # An ended series is already shown at a past date, so only a live one can hide a missed one.
+        if row["upcoming"] and row["past_count"]:
+            noun = "occurrence" if row["past_count"] == 1 else "occurrences"
+            state += (
+                f"; {row['past_count']} past {noun} still on calendar,"
+                f" latest {format_date(row['latest_past'])}"
+            )
         line += f" (recurring, {state})"
     return line
 

@@ -12,7 +12,9 @@ falls.
 
 Recurring tasks are listed at the occurrence that matters now (the next one due, or the last one if
 the series has ended), not at the date the series began. Otherwise a weekly habit started in 2023
-would sit at the top as "1250 days ago" every week and bury the real stragglers.
+would sit at the top as "1250 days ago" every week and bury the real stragglers. If earlier
+occurrences were never deleted, the line says how many and gives the latest one's date, because
+they may have been missed.
 
 ## Running it
 
