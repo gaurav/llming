@@ -9,7 +9,9 @@ c_reset=$'\033[0m'
 c_dim=$'\033[2m'
 c_green=$'\033[32m'
 c_yellow=$'\033[33m'
-c_orange=$'\033[91m'
+# 24-bit because ANSI has no orange: bright red (91) is orange only in a Solarized profile, and
+# elsewhere is too close to c_red.
+c_orange=$'\033[38;2;240;128;48m'
 c_red=$'\033[1;31m'
 c_cyan=$'\033[36m'
 c_opus=$'\033[38;2;232;106;160m'

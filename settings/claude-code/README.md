@@ -88,8 +88,8 @@ machine may already have one with additions of its own, so compare the two first
 
 - **The colours are tuned for my Solarized Darker Terminal.app profile** (see
   [`settings/README.md`](../README.md#terminalapp-profile)). Most of them are the terminal's own
-  ANSI colours, so they follow whichever profile is in use. The model colours are 24-bit, so the
-  terminal must support that.
+  ANSI colours, so they follow whichever profile is in use. The orange and the model colours are
+  24-bit, so the terminal must support that.
 - **Two yellows mean different things in a quota.** A yellow percentage means over half of it is
   used. A yellow countdown means it's being used faster than time is passing. Both can show at
   once. Pace colouring is on trial, and may yet be dropped or get its own colour or symbol.
@@ -169,8 +169,10 @@ stands out.
 
 **Colours**, by role. The headers (`ctx`, `5h:`, `7d:`) and the `♦` are bright white. Supporting
 text (the brackets, `until …`) is dimmed. Context has its own colours, above. A quota's percentage
-is coloured by how much has been **used**: green under 50%, yellow to 75%, orange to 90%, red
-above. The number shown is what's left, so the colour warns as the quota runs out.
+is coloured by how much has been **used**: green under 50%, yellow to 75%, orange to 90%, red above.
+Orange is a fixed `#F08030` for both, since ANSI has no orange and bright red only looks orange in a
+Solarized profile. Red is the terminal's own, in bold. The number shown is what's left, so the
+colour warns as the quota runs out.
 
 Tried and rejected:
 
