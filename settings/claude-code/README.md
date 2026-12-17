@@ -71,6 +71,9 @@ maximum on a model with a smaller context window. A size saved for one model wit
 (kept under `modelSettings` in the same file) takes precedence for that model, so use
 `/autocompact` with no value to see what a session is using.
 
+Leave `idleCompaction` out of the file. It's on by default, and [I want it on](#preferences), though
+it compacts a session left idle well below this window.
+
 My instructions:
 
 ```bash
@@ -154,6 +157,21 @@ than the extra cost. At 600K it has never happened to me. That should compact at
 the documented trigger points for 400K and 1M are both about 33K below the window. (The figures for
 200K above assume the same gap, which isn't documented for that size.) 500K might be
 enough, but I haven't tried it. The status line's colours do the warning from 400K instead.
+
+**Idle compaction**: left on, which is the default. Separately from the window above, Claude Code
+[compacts a session of 200K tokens or more](https://code.claude.com/docs/en/settings-reference#idlecompaction)
+(so one that is already yellow) about an hour after its last request, just before its one-hour
+prompt cache expires. This is one early compaction I do want. Once the cache has gone, the next
+message has to pay to reread the whole conversation, while a summary written before then is cheap.
+The notice it leaves, `Compacted while idle, before the prompt cache expired`, also tells me the old
+cache is no use any more, so it's the moment to choose: carry on from the summary, or `/clear` and
+start afresh.
+
+No notice doesn't mean the cache is still there. Idle compaction doesn't run if the computer sleeps
+during that hour, or when the cache lasts only five minutes, as it does by default once a
+subscription's included usage runs out. Coming back to a long session then, the choice is mine to
+remember: send a message and pay for the reread, `/compact` (which rereads it once too), or
+`/clear`.
 
 **Quotas**: `5h: 96% until 6:10pm (3h 52m)`, then the same for `7d:` with the day before the
 time (`until Tue 8:00pm (3d 5h)`). The percentage is what's **left**, not what's used. Without a
