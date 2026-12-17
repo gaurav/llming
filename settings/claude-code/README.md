@@ -212,3 +212,10 @@ Tried and rejected:
 
 - Decide whether pace colouring is worth keeping, and whether it needs its own colour.
 - Check the branch segment's speed in a large repo.
+- Recheck the 600K auto-compact window from time to time, such as when a new model comes out. It
+  applies to every model, so a new one gets it without anyone deciding that it suits that model.
+  Check
+  [Claude Code's current default](https://code.claude.com/docs/en/model-config#default-auto-compact-thresholds),
+  which Anthropic retunes for each model, and whether my sessions still get into the upper 400Ks. If
+  they don't, try 500K or the default. If the default has moved from 400K, the status line's colours
+  need to move too (see [Known issues](#known-issues)).
