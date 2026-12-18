@@ -1,0 +1,216 @@
+---
+name: pr-orient
+description: Get oriented on an existing pull request or branch before working on it — fetch, bring the local base branch up to date, merge the base into the branch so the PR is mergeable again, push that merge, gather the PR's state (CI, review threads, open checkboxes, stale description), then run a code review and rank what to do next. Use when the user says "/pr-orient", "orient me on this PR", "catch this branch up with main", "get this PR mergeable", or starts a session on an existing branch or PR. Pass --no-review to stop after the setup and orientation report.
+---
+
+# pr-orient
+
+Picking up a branch means the same few things every time: update the base branch, merge it in so
+the PR on GitHub is mergeable, find out what state the PR is in, and review the work to decide what
+to do next. This skill does those in order and ends with a ranked list of next steps.
+
+The goal is to be **in sync with the PR on GitHub**, so pushing the merge is part of the job and
+needs no further permission. Nothing else in this skill changes the PR: no description edits, no
+replies to threads, no fixes from the review. Those are what the next-steps list hands on to.
+
+Arguments, all optional: a PR number, URL or branch (default: the current branch); `--no-review`
+to stop after step 5; and a review level (`low`, `medium`, `high`, …) to pass through to
+`code-review` in step 6.
+
+## Step 0 — Identify the PR and check it's safe to start
+
+```bash
+git status --porcelain
+git worktree list
+gh pr view [<target>] --json number,url,state,isDraft,author,baseRefName,headRefName,isCrossRepository,maintainerCanModify,mergeable,mergeStateStatus,reviewDecision,closingIssuesReferences
+gh api user --jq .login
+```
+
+Stop and ask, saying which of these you found, when:
+
+- **The tree has changes you didn't make.** A merge on top of someone's uncommitted work mixes the
+  two. Don't stash it.
+- **The PR is closed or merged.** `gh pr view` happily returns a merged PR for its old branch, and
+  pushing a merge into it adds commits nothing will ever merge.
+- **The current branch isn't the PR's head.** If `git worktree list` shows the head branch checked
+  out elsewhere, name that directory: the work belongs there. Otherwise ask before switching.
+- **You are on the default branch,** with no PR and no target named. There is nothing to merge in.
+
+Two things change step 4's push, without stopping here:
+
+- **Someone else's PR** (`author.login` isn't the user's login). Ask before pushing to their branch,
+  unless the user's instructions or memory already allow pushes to that person's PRs.
+- **A PR from a fork** (`isCrossRepository`). The head lives on another remote. Pushing needs
+  `maintainerCanModify` and a remote for the fork, so ask before setting one up.
+
+**Merge the PR's `baseRefName`, not the default branch.** A PR stacked on another PR has that PR's
+branch as its base, and merging `main` into it would drag in everything the lower PR hasn't merged
+yet. Below, `<base>` is `baseRefName` and `<remote>` is the remote pointing at the base repository
+(usually `origin`).
+
+**No PR for the branch?** Merge the default branch, run steps 1–3 and the checks in step 4, but
+don't push: without a PR, nothing says the branch is meant to be on GitHub at all. Say so in the
+report.
+
+## Step 1 — Fetch, and catch up with the PR's head
+
+```bash
+git fetch --prune <remote>
+git rev-list --left-right --count HEAD...@{u}    # prints "<ours> <theirs>"
+```
+
+- `0 0`: in sync.
+- Only `<theirs>`: someone pushed (a reviewer, Copilot, another machine). Fast-forward with
+  `git merge --ff-only @{u}` before merging the base, so the merge is built on what GitHub has.
+- Only `<ours>`: local commits not yet pushed. Fine, because step 4's push carries them, but list
+  them in the report so the user knows they're going up.
+- Both: diverged. Stop and ask: reconciling two histories is the user's decision, not a setup
+  step.
+- `fatal: no upstream configured`: the branch has never been pushed. Treat it like the no-PR case
+  unless step 0 found a PR (then the upstream is just unset: `git branch -u <remote>/<headRefName>`
+  if that ref exists).
+
+## Step 2 — Bring the local base branch up to date
+
+Merging `<remote>/<base>` is what matters, and that is already current after step 1. Updating the
+local `<base>` too just saves the user from doing it later. Only ever fast-forward it:
+
+```bash
+git worktree list --porcelain | grep -x "branch refs/heads/<base>"   # is it checked out anywhere?
+```
+
+- **Not checked out anywhere:** `git fetch <remote> <base>:<base>`. Git refuses a non-fast-forward,
+  so a local `<base>` with commits of its own is left alone. If that happens, report it.
+- **Checked out in a worktree with a clean tree:** `git -C <that worktree> merge --ff-only
+  <remote>/<base>`.
+- **Checked out with local changes:** leave it, and say so.
+
+## Step 3 — Preview, then merge the base
+
+```bash
+git merge-base --is-ancestor <remote>/<base> HEAD && echo "already contains <base>"
+git rev-list --count HEAD..<remote>/<base>                      # how far behind
+git merge-tree --write-tree --name-only HEAD <remote>/<base>    # exit 1 = conflicts
+```
+
+`merge-tree` changes nothing. Its first line is a tree id. The conflicted files follow, up to a
+blank line, then git's messages. Report the count behind and the conflicted files before merging.
+
+Find the incoming PRs that touched the conflicted files (squash merges carry `(#N)` in the
+subject):
+
+```bash
+git log --first-parent --format='%h %s' HEAD..<remote>/<base> -- <conflicted files>
+```
+
+Merge with a message naming the PRs that actually caused the conflicts (at most three, so it fits
+on one line), in this form:
+
+```text
+Merge main, now with #1309 and #1421, into claude/orphanet-mondo-non-rare
+```
+
+With no conflicts, name the incoming PR most relevant to this branch, or just `Merge main into
+<branch>`.
+
+```bash
+git merge <remote>/<base> -m "<subject>"
+```
+
+**Resolving conflicts.** Keep both sides' intent: the base's change has already merged and been
+reviewed, and this branch's change is the point of the PR. Read an incoming PR's description
+(`gh pr view N`) whenever its intent isn't obvious from the diff. Regenerate generated files
+(lockfiles, reports, snapshots) with their tool rather than hand-merging them. If two changes are
+incompatible, so that resolving needs a decision about behaviour, stop with the merge in progress.
+Show the hunk and ask, with a recommendation.
+
+Then add one line per conflicted file to the merge commit's body saying how it was resolved. This
+is the part a reviewer most needs and the hardest to recover later. Write the subject, a blank line
+and those lines to a file in your scratch directory, `git add` the resolved files, and commit with
+`git commit -F <file>`.
+
+**Check the commit landed** (`git log -1 --format='%H %P'` shows two parents) before going on. A
+signing or SSH-agent failure leaves the merge staged but uncommitted. If that happens, say which
+failed and wait for the user to unlock it. Never commit unsigned or work around it.
+
+## Step 4 — Check the merge, then push
+
+1. **Dependencies.** If the merge changed a lockfile (`git diff --name-only ORIG_HEAD HEAD`), sync
+   it (`uv sync`, `npm ci`, …) before running anything.
+2. **Fast checks.** Run the repo's documented quick lint and unit-test commands, if its
+   `AGENTS.md`/`CLAUDE.md`/`CONTRIBUTING.md` names them. Skip anything slow (network, pipeline,
+   full builds). When something fails, check whether it fails on `<remote>/<base>` too. A failure
+   the base already has is a note. A failure the merge caused is mechanical when it's an import or
+   call site of something the base renamed, or a test fixture the base changed. Fix a mechanical
+   one in its own commit after the merge. Otherwise, stop before pushing and report it with a
+   recommendation. Don't push a merge that breaks checks the branch passed before.
+3. **Push.** Run plain `git push`, **never** `--force` or `--force-with-lease`. If it's rejected,
+   stop and say why, with a recommendation (usually: someone pushed meanwhile, so re-run from
+   step 1). A signing or agent failure is handled as in step 3.
+4. **Confirm the push against the remote.** The exit status isn't proof:
+
+   ```bash
+   git ls-remote <remote> refs/heads/<headRefName>   # first column must equal:
+   git rev-parse HEAD
+   ```
+
+5. Re-read `gh pr view --json mergeable,mergeStateStatus`. GitHub recomputes these asynchronously,
+   so `UNKNOWN` just after a push means "not yet", not a problem.
+
+## Step 5 — Orientation report
+
+Each item is cheap and read-only. Report one line each, and leave out items with nothing to say.
+
+- **Merge.** Commits behind before the merge, the conflicts and how each was resolved
+  (`git show --remerge-diff HEAD` shows exactly what the resolution changed relative to git's own
+  merge), check results, and the pushed head.
+- **What came in that matters.** Incoming PRs that touched files this branch also changes:
+
+  ```bash
+  B=$(git merge-base HEAD^1 HEAD^2)   # after the merge; before it: git merge-base HEAD <remote>/<base>
+  comm -12 <(git diff --name-only "$B" HEAD^1 | sort) <(git diff --name-only "$B" HEAD^2 | sort)
+  ```
+
+  Name the few whose changes plausibly interact with this PR's purpose, not every PR that edited a
+  shared config file.
+- **PR state.** Draft or ready, `reviewDecision`, the issues it closes (`closingIssuesReferences`),
+  and the open checkboxes in the body (`gh pr view --json body --jq .body | grep -n '^\s*- \[ \]'`).
+- **Review threads.** Unresolved threads, split by author: anything from Copilot suggests
+  `/copilot-review`, and a human's thread is listed by name.
+
+  ```bash
+  gh api graphql -F owner=<owner> -F repo=<repo> -F n=<number> -f query='
+    query($owner:String!,$repo:String!,$n:Int!){
+      repository(owner:$owner,name:$repo){pullRequest(number:$n){
+        createdAt lastEditedAt
+        reviewThreads(first:100){nodes{isResolved isOutdated path
+          comments(first:1){nodes{author{login} url}}}}}}}' \
+    --jq '.data.repository.pullRequest'
+  ```
+
+- **CI.** Failing or pending checks from `gh pr checks <number>`, on the head before this push.
+  Checks on the new head take a while, so say they are still running rather than waiting.
+- **Stale description.** Count the commits since the body was last edited (`lastEditedAt`, or
+  `createdAt` if it never was):
+  `git log --oneline --since=<that time> --no-merges <remote>/<base>..HEAD`. If there are any,
+  suggest `/pr-update`. The merge itself doesn't make a description stale.
+- **Left behind.** Stash entries naming this branch (`git stash list | grep <branch>`), and
+  anything in your memory about this branch or PR number. A stash isn't yours to apply: just
+  report it.
+- **This checkout.** If the repo's docs or your memory say a fresh worktree needs local setup (a
+  virtualenv, gitignored inputs symlinked from the main clone), check it's there.
+
+## Step 6 — Review
+
+Skip with `--no-review`. Otherwise invoke the `code-review` skill on the PR number (or, with no PR,
+on the branch), passing a level only if the user gave one. Never pick `max` or `ultra` yourself:
+those are the user's call. A merge's conflict resolutions are the change the review is least likely
+to look at, so read `git show --remerge-diff HEAD` yourself and add anything doubtful to step 7.
+
+## Step 7 — Next steps
+
+End with one ranked list that merges what steps 4–6 found: review findings, failing checks,
+unresolved threads and open checkboxes, worst first. Each item should say which skill or action
+handles it (`/copilot-review`, `/pr-update`, "fix in this branch", "ask <reviewer>"). Fix none of
+them here: choosing is the user's decision, and this skill's job ends once the branch is in sync and
+the list is in front of them.
