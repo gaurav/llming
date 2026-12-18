@@ -141,7 +141,9 @@ failed and wait for the user to unlock it. Never commit unsigned or work around 
    `AGENTS.md`/`CLAUDE.md`/`CONTRIBUTING.md` names them. Skip anything slow (network, pipeline,
    full builds). When something fails, check whether it fails on `<remote>/<base>` too. A failure
    the base already has is a note. A failure the merge caused is mechanical when it's an import or
-   call site of something the base renamed, or a test fixture the base changed. Fix a mechanical
+   call site of something the base renamed, a test fixture the base changed, or a check the base
+   added that this branch's new code doesn't meet yet (a repo-wide test over every rule, say, that
+   the branch's new rule predates). Fix a mechanical
    one in its own commit after the merge. Otherwise, stop before pushing and report it with a
    recommendation. Don't push a merge that breaks checks the branch passed before.
 3. **Push.** Run plain `git push`, **never** `--force` or `--force-with-lease`. If it's rejected,
@@ -155,7 +157,8 @@ failed and wait for the user to unlock it. Never commit unsigned or work around 
    ```
 
 5. Re-read `gh pr view --json mergeable,mergeStateStatus`. GitHub recomputes these asynchronously,
-   so `UNKNOWN` just after a push means "not yet", not a problem.
+   so `UNKNOWN` just after a push means "not yet", not a problem, and `UNSTABLE` with `MERGEABLE`
+   just means checks on the new head are still running.
 
 ## Step 5 — Orientation report
 
@@ -172,7 +175,9 @@ Each item is cheap and read-only. Report one line each, and leave out items with
   ```
 
   Name the few whose changes plausibly interact with this PR's purpose, not every PR that edited a
-  shared config file.
+  shared config file. Look especially for a convention an incoming PR set that this branch's new
+  code should now follow: a naming rule stated in a comment beside a conflicted hunk, or a new
+  check. The merge resolves the text, and nothing else will notice the convention.
 - **PR state.** Draft or ready, `reviewDecision`, the issues it closes (`closingIssuesReferences`),
   and the open checkboxes in the body (`gh pr view --json body --jq .body | grep -n '^\s*- \[ \]'`).
 - **Review threads.** Unresolved threads, split by author: anything from Copilot suggests
@@ -193,7 +198,9 @@ Each item is cheap and read-only. Report one line each, and leave out items with
 - **Stale description.** Count the commits since the body was last edited (`lastEditedAt`, or
   `createdAt` if it never was):
   `git log --oneline --since=<that time> --no-merges <remote>/<base>..HEAD`. If there are any,
-  suggest `/pr-update`. The merge itself doesn't make a description stale.
+  suggest `/pr-update`. The merge itself doesn't make a description stale, and nor does a fix
+  this run made for the merge, unless it changes what the PR does. What came in can, though: an
+  incoming PR that changes the behaviour this PR describes is worth a `/pr-update` too.
 - **Left behind.** Stash entries naming this branch (`git stash list | grep <branch>`), and
   anything in your memory about this branch or PR number. A stash isn't yours to apply: just
   report it.
