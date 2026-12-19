@@ -361,7 +361,7 @@ GitHub, so pushing the merge is the point and needs no further permission. A for
 happens; a rejected push stops and asks with a recommendation. A branch with no PR gets the merge
 locally and no push, because nothing yet says it's meant to be on GitHub.
 
-Three details that are easy to get wrong by hand, and so are spelled out:
+Four details that are easy to get wrong by hand, and so are spelled out:
 
 - **It merges the PR's base, not `main`.** A stacked PR merging `main` drags in everything the PR
   under it hasn't landed.
@@ -370,6 +370,10 @@ Three details that are easy to get wrong by hand, and so are spelled out:
 - **Each conflict's resolution gets a line in the merge commit's body.** A merge resolution is the
   part of a branch least likely to be reviewed, so the skill also reads the merge commit's
   `git show --remerge-diff` itself, since `code-review` looks at the PR's diff as a whole.
+- **It never leaves a checkout half-merged or switched when something reads it live.** This repo's
+  skills are symlinked from the working tree, so a conflicted merge waiting on a question would
+  hand every other session a `SKILL.md` full of conflict markers. Conflicted merges there happen
+  in a separate worktree, and so does any check run against the base.
 
 It fixes nothing after the merge, apart from mechanical breakage the merge itself caused. The
 review's findings, Copilot threads and a stale description all go into the closing list with the

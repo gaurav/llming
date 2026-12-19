@@ -157,12 +157,30 @@ With no conflicts, name the incoming PR most relevant to this branch, or just `M
 git merge <remote>/<base> -m "<subject>"
 ```
 
+**Don't merge with conflicts in a checkout that something else reads live.** In some repos other
+things use the working tree as it stands: skills or settings symlinked from it, or a dev server
+that reloads. The repo's `CLAUDE.md` or `README.md` usually says so. If `merge-tree` reported
+conflicts there, a merge that stops to ask leaves conflict markers in those files until the user
+answers, and everything reading them gets a mix of both versions. Merge in a detached worktree
+instead, and bring the result back once it is committed:
+
+```bash
+git worktree add --detach <scratch>/merge HEAD
+git -C <scratch>/merge merge <remote>/<base> -m "<subject>"   # resolve and commit in there
+git merge --ff-only <merge>                                    # back here, once <merge> exists
+git worktree remove <scratch>/merge
+```
+
+The rest of this step happens in that worktree. If the fast-forward is refused, something
+committed here in the meantime: stop and say so.
+
 **Resolving conflicts.** Keep both sides' intent: the base's change has already merged and been
 reviewed, and this branch's change is the point of the PR. Read an incoming PR's description
 (`gh pr view N --repo <base repo>`) whenever its intent isn't obvious from the diff. Regenerate
 generated files (lockfiles, reports, snapshots) with their tool rather than hand-merging them. If
 two changes are incompatible, so that resolving needs a decision about behaviour, stop with the
-merge in progress. Show the hunk and ask, with a recommendation.
+merge in progress (in the worktree, if you made one above). Show the hunk and ask, with a
+recommendation.
 
 Then add one line per conflicted file to the merge commit's body saying how it was resolved. This
 is the part a reviewer most needs and the hardest to recover later. Write the subject, a blank line
@@ -185,12 +203,23 @@ Note the merge commit's SHA as `<merge>`. Steps 5 and 6 read the merge through i
    which may be days old when step 3 found nothing to merge.
 2. **Fast checks.** Run the repo's documented quick lint and unit-test commands, if its
    `AGENTS.md`/`CLAUDE.md`/`CONTRIBUTING.md` names them. Skip anything slow (network, pipeline,
-   full builds). When something fails, check whether it fails on `<remote>/<base>` too. A failure
-   the base already has is a note. A failure the merge caused is mechanical when it's an import or
-   call site of something the base renamed, a test fixture the base changed, or a check the base
-   added that this branch's new code doesn't meet yet (a repo-wide test over every rule, say, that
-   the branch's new rule predates). Fix a mechanical
-   one in its own commit after the merge. Otherwise, stop before pushing and report it with a
+   full builds). When something fails, check whether it fails on `<remote>/<base>` too, in a
+   temporary worktree and never by switching this checkout:
+
+   ```bash
+   git worktree add --detach <scratch>/base <remote>/<base>   # run the failing check in there
+   git worktree remove --force <scratch>/base
+   ```
+
+   Switching branches here would leave the merge or a fix half-done, and in a checkout something
+   else reads live it changes what every other session sees. The worktree may need its own setup
+   (a virtualenv, say): if that would be slow, skip the comparison and say so.
+
+   A failure the base already has is a note. A failure the merge caused is mechanical when it's an
+   import or call site of something the base renamed, a test fixture the base changed, or a check
+   the base added that this branch's new code doesn't meet yet (a repo-wide test over every rule,
+   say, that the branch's new rule predates). Fix a mechanical one in its own commit after the
+   merge. Otherwise, stop before pushing and report it with a
    recommendation. Don't push a merge that breaks checks the branch passed before.
 3. **Push.** Run `git push <head remote> HEAD:refs/heads/<headRefName>`, **never** `--force` or
    `--force-with-lease`. Naming the destination means a mismatched or missing upstream can't send
