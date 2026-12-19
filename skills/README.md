@@ -350,10 +350,12 @@ shell command printing it. `pr-update` and `copilot-review` commit too, and don'
 
 ## pr-orient
 
-Picking up a branch was the same keystrokes every time: update `main`, merge it into the branch so
-GitHub stops calling the PR conflicted, then ask for a review to work out what to do. The skill is
-mostly a way of saving those, and partly an experiment in what else is cheap to check at that
-moment, while nothing has been changed yet.
+Picking up a branch was the same keystrokes every time: update the branch the PR targets, merge it
+into the PR's branch so GitHub stops calling the PR conflicted, then ask for a review to work out
+what to do. The target is usually `main`, but not always: a stacked PR targets the branch of the PR
+under it, and that is what gets updated and merged. The skill is mostly a way of saving those
+keystrokes, and partly an experiment in what else is cheap to check at that moment, while nothing
+has been changed yet.
 
 The name carries the push rule. An "orient on this branch" command would imply nothing leaves the
 machine, since its job would be reading. "Orient on this PR" means getting in sync with the PR on
