@@ -16,7 +16,8 @@ commands. So far there are five:
 - [`vim/`](vim/README.md): my Vim setup: Vim's own defaults, the mouse on, and the terminal's
   colours.
 - [`claude-code/`](claude-code/README.md): my Claude Code status line (git branch, context and
-  quota use, model), and the instructions every Claude Code session gets.
+  quota use, model), the instructions every Claude Code session gets, and how full the context can
+  get before it's compacted.
 - [`git/`](git/README.md): my Git settings (the ones Git's own developers use) and my global
   ignore file, without the name, email and signing key that each machine sets for itself.
 
