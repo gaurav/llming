@@ -22,10 +22,20 @@ to stop after step 5; and a review level (`low`, `medium`, `high`, …) to pass 
 ```bash
 git status --porcelain
 git worktree list
-gh pr view [<target>] --json number,url,state,isDraft,author,baseRefName,headRefName,isCrossRepository,maintainerCanModify,mergeable,mergeStateStatus,reviewDecision,closingIssuesReferences
+git remote -v
+gh repo view --json parent -q '.parent | if . then .owner.login + "/" + .name else empty end'
+gh pr view <target> --repo <base repo> --json number,url,state,isDraft,author,baseRefName,headRefName,headRepository,headRepositoryOwner,isCrossRepository,maintainerCanModify,mergeable,mergeStateStatus,reviewDecision,closingIssuesReferences
 gh api user --jq .login
-gh pr checks <number>    # CI on the head as it stands, before step 4's push replaces it
+gh pr checks <number> --repo <base repo>   # CI on the head now, before step 4's push replaces it
 ```
+
+**The base repo** (`<base repo>`, as `owner/name`) is the parent the `gh repo view` line prints on a
+fork checkout, and this repo when it prints nothing. Pass `--repo <base repo>` to every `gh pr`
+call in this skill: without it, `gh` answers for the clone's default repo, which on a fork checkout
+is the fork, and either fails or returns a different PR with the same number. `gh api` has no
+`--repo`, so the GraphQL query in step 5 takes its owner and repo from `<base repo>` too. With
+`--repo`, `gh pr view` needs an argument, so with no target given pass the current branch
+(`git branch --show-current`).
 
 Keep the `gh pr checks` output for step 5. Once step 4 pushes, `gh pr checks` reports the new head,
 where every check is pending, and the old head's failures can't be read from it any more. It exits
@@ -46,13 +56,22 @@ Two things change step 4's push, without stopping here:
 
 - **Someone else's PR** (`author.login` isn't the user's login). Ask before pushing to their branch,
   unless the user's instructions or memory already allow pushes to that person's PRs.
-- **A PR from a fork** (`isCrossRepository`). The head lives on another remote. Pushing needs
-  `maintainerCanModify` and a remote for the fork, so ask before setting one up.
+- **A PR from a fork** (`isCrossRepository`). The head lives on the fork, not the base repo.
+  Pushing needs `maintainerCanModify`, and fetching needs a remote for the fork, so ask before
+  adding one.
 
 **Merge the PR's `baseRefName`, not the default branch.** A PR stacked on another PR has that PR's
 branch as its base, and merging `main` into it would drag in everything the lower PR hasn't merged
-yet. Below, `<base>` is `baseRefName` and `<remote>` is the remote pointing at the base repository
-(usually `origin`).
+yet. Below:
+
+- `<base>` is `baseRefName`, and `<remote>` is the remote whose URL (in `git remote -v`) is the base
+  repo, usually `origin`.
+- `<head remote>` is the remote whose URL is the head repo, `headRepositoryOwner.login` /
+  `headRepository.name`. For a PR within one repo it is `<remote>`. For a fork it is the fork's
+  remote: `origin` when the fork is your clone and the base is `upstream`, say.
+- `<head ref>` is `<head remote>/<headRefName>`, the PR's head as GitHub has it. Steps 1 and 4
+  name it explicitly rather than trusting `@{u}`, because a branch made with `git checkout -b feat
+  origin/main`, as some worktree setups do, has `origin/main` as its upstream.
 
 **No PR for the branch?** Merge the default branch, run steps 1–3 and the checks in step 4, but
 don't push: without a PR, nothing says the branch is meant to be on GitHub at all. Say so in the
@@ -61,9 +80,10 @@ report.
 ## Step 1 — Fetch, and catch up with the PR's head
 
 ```bash
-git rev-parse HEAD                               # note it as <start>, before anything moves HEAD
-git fetch --prune <remote>
-git rev-list --left-right --count HEAD...@{u}    # prints "<ours> <theirs>"
+git rev-parse HEAD                                 # note it as <start>, before anything moves HEAD
+git fetch --prune <remote>                         # and <head remote> too, if it's a different one
+git rev-parse --abbrev-ref @{u}                    # should print <head ref>
+git rev-list --left-right --count HEAD...<head ref>    # prints "<ours> <theirs>"
 ```
 
 Shell variables don't survive between commands, so write `<start>` down and substitute it
@@ -71,14 +91,21 @@ literally. Step 4 diffs against it.
 
 - `0 0`: in sync.
 - Only `<theirs>`: someone pushed (a reviewer, Copilot, another machine). Fast-forward with
-  `git merge --ff-only @{u}` before merging the base, so the merge is built on what GitHub has.
+  `git merge --ff-only <head ref>` before merging the base, so the merge is built on what GitHub
+  has.
 - Only `<ours>`: local commits not yet pushed. Fine, because step 4's push carries them, but list
   them in the report so the user knows they're going up.
 - Both: diverged. Stop and ask: reconciling two histories is the user's decision, not a setup
   step.
-- `fatal: no upstream configured`: the branch has never been pushed. Treat it like the no-PR case
-  unless step 0 found a PR (then the upstream is just unset: `git branch -u <remote>/<headRefName>`
-  if that ref exists).
+- `<head ref>` is unknown after the fetch: the PR's branch is gone from its remote. Stop and ask.
+
+The upstream only matters for what plain `git pull` and `git push` do later. If `@{u}` is unset
+(`fatal: no upstream configured`), set it with `git branch -u <head ref>`. If it names something
+else, leave it, since this skill never reads it, but put it in the report and offer that command:
+changing where the user's own pushes go is their call.
+
+With no PR there is no `<head ref>`. Compare against `@{u}` if the branch has one, and if it
+doesn't, the branch has never been pushed and there is nothing to catch up with.
 
 ## Step 2 — Bring the local base branch up to date
 
@@ -132,10 +159,10 @@ git merge <remote>/<base> -m "<subject>"
 
 **Resolving conflicts.** Keep both sides' intent: the base's change has already merged and been
 reviewed, and this branch's change is the point of the PR. Read an incoming PR's description
-(`gh pr view N`) whenever its intent isn't obvious from the diff. Regenerate generated files
-(lockfiles, reports, snapshots) with their tool rather than hand-merging them. If two changes are
-incompatible, so that resolving needs a decision about behaviour, stop with the merge in progress.
-Show the hunk and ask, with a recommendation.
+(`gh pr view N --repo <base repo>`) whenever its intent isn't obvious from the diff. Regenerate
+generated files (lockfiles, reports, snapshots) with their tool rather than hand-merging them. If
+two changes are incompatible, so that resolving needs a decision about behaviour, stop with the
+merge in progress. Show the hunk and ask, with a recommendation.
 
 Then add one line per conflicted file to the merge commit's body saying how it was resolved. This
 is the part a reviewer most needs and the hardest to recover later. Write the subject, a blank line
@@ -165,19 +192,21 @@ Note the merge commit's SHA as `<merge>`. Steps 5 and 6 read the merge through i
    the branch's new rule predates). Fix a mechanical
    one in its own commit after the merge. Otherwise, stop before pushing and report it with a
    recommendation. Don't push a merge that breaks checks the branch passed before.
-3. **Push.** Run plain `git push`, **never** `--force` or `--force-with-lease`. If it's rejected,
+3. **Push.** Run `git push <head remote> HEAD:refs/heads/<headRefName>`, **never** `--force` or
+   `--force-with-lease`. Naming the destination means a mismatched or missing upstream can't send
+   the push somewhere else, or make `push.default=simple` refuse it. If it's rejected,
    stop and say why, with a recommendation (usually: someone pushed meanwhile, so re-run from
    step 1). A signing or agent failure is handled as in step 3.
 4. **Confirm the push against the remote.** The exit status isn't proof:
 
    ```bash
-   git ls-remote <remote> refs/heads/<headRefName>   # first column must equal:
+   git ls-remote <head remote> refs/heads/<headRefName>   # first column must equal:
    git rev-parse HEAD
    ```
 
-5. Re-read `gh pr view --json mergeable,mergeStateStatus`. GitHub recomputes these asynchronously,
-   so `UNKNOWN` just after a push means "not yet", not a problem, and `UNSTABLE` with `MERGEABLE`
-   just means checks on the new head are still running.
+5. Re-read `gh pr view <number> --repo <base repo> --json mergeable,mergeStateStatus`. GitHub
+   recomputes these asynchronously, so `UNKNOWN` just after a push means "not yet", not a problem,
+   and `UNSTABLE` with `MERGEABLE` just means checks on the new head are still running.
 
 ## Step 5 — Orientation report
 
@@ -201,12 +230,13 @@ Each item is cheap and read-only. Report one line each, and leave out items with
   code should now follow: a naming rule stated in a comment beside a conflicted hunk, or a new
   check. The merge resolves the text, and nothing else will notice the convention.
 - **PR state.** Draft or ready, `reviewDecision`, the issues it closes (`closingIssuesReferences`),
-  and the open checkboxes in the body (`gh pr view --json body --jq .body | grep -n '^\s*- \[ \]'`).
+  and the open checkboxes in the body
+  (`gh pr view <number> --repo <base repo> --json body --jq .body | grep -n '^\s*- \[ \]'`).
 - **Review threads.** Unresolved threads, split by author: anything from Copilot suggests
   `/copilot-review`, and a human's thread is listed by name.
 
   ```bash
-  gh api graphql -F owner=<owner> -F repo=<repo> -F n=<number> -f query='
+  gh api graphql -F owner=<base repo owner> -F repo=<base repo name> -F n=<number> -f query='
     query($owner:String!,$repo:String!,$n:Int!){
       repository(owner:$owner,name:$repo){pullRequest(number:$n){
         createdAt lastEditedAt
