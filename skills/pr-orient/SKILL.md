@@ -55,9 +55,13 @@ report.
 ## Step 1 — Fetch, and catch up with the PR's head
 
 ```bash
+git rev-parse HEAD                               # note it as <start>, before anything moves HEAD
 git fetch --prune <remote>
 git rev-list --left-right --count HEAD...@{u}    # prints "<ours> <theirs>"
 ```
+
+Shell variables don't survive between commands, so write `<start>` down and substitute it
+literally. Step 4 diffs against it.
 
 - `0 0`: in sync.
 - Only `<theirs>`: someone pushed (a reviewer, Copilot, another machine). Fast-forward with
@@ -92,6 +96,9 @@ git merge-base --is-ancestor <remote>/<base> HEAD && echo "already contains <bas
 git rev-list --count HEAD..<remote>/<base>                      # how far behind
 git merge-tree --write-tree --name-only HEAD <remote>/<base>    # exit 1 = conflicts
 ```
+
+**Already contains `<base>`?** Then there is nothing to merge. Say so, skip the rest of this step,
+and go on to step 4 with no `<merge>`: steps 5 and 6 skip whatever reads it.
 
 `merge-tree` changes nothing. Its first line is a tree id. The conflicted files follow, up to a
 blank line, then git's messages. Report the count behind and the conflicted files before merging.
@@ -133,10 +140,16 @@ and those lines to a file in your scratch directory, `git add` the resolved file
 signing or SSH-agent failure leaves the merge staged but uncommitted. If that happens, say which
 failed and wait for the user to unlock it. Never commit unsigned or work around it.
 
+Note the merge commit's SHA as `<merge>`. Steps 5 and 6 read the merge through it, not through
+`HEAD`: a fix committed in step 4 moves `HEAD` past the merge, and then `HEAD^2` doesn't exist and
+`git show HEAD` shows the fix.
+
 ## Step 4 — Check the merge, then push
 
-1. **Dependencies.** If the merge changed a lockfile (`git diff --name-only ORIG_HEAD HEAD`), sync
-   it (`uv sync`, `npm ci`, …) before running anything.
+1. **Dependencies.** If a lockfile changed since `<start>` (`git diff --name-only <start> HEAD`),
+   sync it (`uv sync`, `npm ci`, …) before running anything. That covers step 1's fast-forward as
+   well as the merge. `ORIG_HEAD` would not: it is whatever the last reset, rebase or merge left,
+   which may be days old when step 3 found nothing to merge.
 2. **Fast checks.** Run the repo's documented quick lint and unit-test commands, if its
    `AGENTS.md`/`CLAUDE.md`/`CONTRIBUTING.md` names them. Skip anything slow (network, pipeline,
    full builds). When something fails, check whether it fails on `<remote>/<base>` too. A failure
@@ -165,13 +178,16 @@ failed and wait for the user to unlock it. Never commit unsigned or work around 
 Each item is cheap and read-only. Report one line each, and leave out items with nothing to say.
 
 - **Merge.** Commits behind before the merge, the conflicts and how each was resolved
-  (`git show --remerge-diff HEAD` shows exactly what the resolution changed relative to git's own
-  merge), check results, and the pushed head.
-- **What came in that matters.** Incoming PRs that touched files this branch also changes:
+  (`git show --remerge-diff <merge>` shows exactly what the resolution changed relative to git's
+  own merge), check results, and the pushed head. With no `<merge>`, just say the branch already
+  contained `<base>`.
+- **What came in that matters.** Incoming PRs that touched files this branch also changes.
+  Skip this with no `<merge>`: nothing came in.
 
   ```bash
-  B=$(git merge-base HEAD^1 HEAD^2)   # after the merge; before it: git merge-base HEAD <remote>/<base>
-  comm -12 <(git diff --name-only "$B" HEAD^1 | sort) <(git diff --name-only "$B" HEAD^2 | sort)
+  B=$(git merge-base <merge>^1 <merge>^2)
+  comm -12 <(git diff --name-only "$B" <merge>^1 | sort) \
+           <(git diff --name-only "$B" <merge>^2 | sort)
   ```
 
   Name the few whose changes plausibly interact with this PR's purpose, not every PR that edited a
@@ -212,7 +228,8 @@ Each item is cheap and read-only. Report one line each, and leave out items with
 Skip with `--no-review`. Otherwise invoke the `code-review` skill on the PR number (or, with no PR,
 on the branch), passing a level only if the user gave one. Never pick `max` or `ultra` yourself:
 those are the user's call. A merge's conflict resolutions are the change the review is least likely
-to look at, so read `git show --remerge-diff HEAD` yourself and add anything doubtful to step 7.
+to look at, so read `git show --remerge-diff <merge>` yourself (when there is one) and add anything
+doubtful to step 7.
 
 ## Step 7 — Next steps
 

@@ -368,8 +368,8 @@ Three details that are easy to get wrong by hand, and so are spelled out:
 - **It previews with `git merge-tree --write-tree` before touching the tree,** so the conflict list
   is in the report even if the merge then stops halfway.
 - **Each conflict's resolution gets a line in the merge commit's body.** A merge resolution is the
-  part of a branch least likely to be reviewed, so the skill also reads
-  `git show --remerge-diff HEAD` itself, since `code-review` looks at the PR's diff as a whole.
+  part of a branch least likely to be reviewed, so the skill also reads the merge commit's
+  `git show --remerge-diff` itself, since `code-review` looks at the PR's diff as a whole.
 
 It fixes nothing after the merge, apart from mechanical breakage the merge itself caused. The
 review's findings, Copilot threads and a stale description all go into the closing list with the
