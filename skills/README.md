@@ -22,6 +22,8 @@ isn't recoverable from the skill itself.
 - **wrap** — gets what the agent has worked out into the repo before the session is wiped, and
   checks first whether a previous run already did. Also flags files that won't reach my other
   computers, and keeps secrets out of both commits and copies.
+- **pr-orient** — the start-of-session counterpart to `wrap`: merges the base in so the PR is
+  mergeable again, pushes that, and ends with a code review and a ranked list of what to do next.
 
 ## copilot-review
 
@@ -345,6 +347,65 @@ plus asking when unsure: a key in a harmless-looking `config.yaml` will get past
 `permissions.deny` rule doesn't close that gap: it stops the Read tool opening a file, but not a
 shell command printing it. `pr-update` and `copilot-review` commit too, and don't yet have the rule
 (#59).
+
+## pr-orient
+
+Picking up a branch was the same keystrokes every time: update the branch the PR targets, merge it
+into the PR's branch so GitHub stops calling the PR conflicted, then ask for a review to work out
+what to do. The target is usually `main`, but not always: a stacked PR targets the branch of the PR
+under it, and that is what gets updated and merged. The skill is mostly a way of saving those
+keystrokes, and partly an experiment in what else is cheap to check at that moment, while nothing
+has been changed yet.
+
+The name carries the push rule. An "orient on this branch" command would imply nothing leaves the
+machine, since its job would be reading. "Orient on this PR" means getting in sync with the PR on
+GitHub, so pushing the merge is the point and needs no further permission. A force-push never
+happens; a rejected push stops and asks with a recommendation. A branch with no PR gets the merge
+locally and no push, because nothing yet says it's meant to be on GitHub.
+
+Four details that are easy to get wrong by hand, and so are spelled out:
+
+- **It merges the PR's base, not `main`.** A stacked PR merging `main` drags in everything the PR
+  under it hasn't landed.
+- **It previews with `git merge-tree --write-tree` before touching the tree,** so the conflict list
+  is in the report even if the merge then stops halfway.
+- **Each conflict's resolution gets a line in the merge commit's body.** A merge resolution is the
+  part of a branch least likely to be reviewed, so the skill also reads the merge commit's
+  `git show --remerge-diff` itself, since `code-review` looks at the PR's diff as a whole.
+- **It never leaves a checkout half-merged or switched when something reads it live.** This repo's
+  skills are symlinked from the working tree, so a conflicted merge waiting on a question would
+  hand every other session a `SKILL.md` full of conflict markers. Conflicted merges there happen
+  in a separate worktree, and so does any check run against the base.
+
+It fixes nothing after the merge, apart from mechanical breakage the merge itself caused. The
+review's findings, Copilot threads and a stale description all go into the closing list with the
+skill that handles each, because which of them to act on is the decision the review was for. That
+is also why it doesn't call `pr-update` or `copilot-review` itself, though it could.
+
+### Which checks stayed
+
+The orientation report started as everything cheap to check, to be cut down once it had been used.
+After the run on Babel PR #1416 (December 2026):
+
+- **Other open PRs touching the same files is left out.** On that PR, 49 of 85 open PRs shared a
+  file with it, nearly all through `config.yaml` and `docs/sources/README.md`. Dropping any file
+  touched by more than a tenth of open PRs still left ten, none of them a real conflict risk.
+  Running `git merge-tree` against each PR's head would be accurate, but needs every
+  `refs/pull/*/head` fetched first.
+- **The stale-description check stays,** although it compares commit dates with the body's
+  `lastEditedAt`, so a commit made before the last edit but pushed after it slips through. Closing
+  that gap needs each commit's push time, which none of the PR fields the skill reads carries. The
+  check errs toward silence: the worst case is a `/pr-update` it didn't suggest.
+- **The repo's fast checks stay in the default run,** with no flag to skip them, although they are
+  the slowest step by far. They are what makes pushing the merge without asking safe. On Babel they
+  caught a test the base had added that the branch's new rule failed, which was fixed in its own
+  commit before the push.
+- **`--no-review` stays opt-in,** for when I want the branch ready but not yet a review's worth of
+  tokens spent on it. If it turns out to be the common case, flip the default.
+- **Two untried ideas are dropped:** how long the PR has been idle, which the PR page shows at a
+  glance, and whether the base's own CI is green, since step 4 now runs a failing check against the
+  base in a worktree to tell which side broke it. One is still untried and might be worth adding:
+  comments on the closing issues since the PR was last touched.
 
 ## Where pr-update, wrap and copilot-review overlap
 
