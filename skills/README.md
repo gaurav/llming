@@ -382,23 +382,30 @@ review's findings, Copilot threads and a stale description all go into the closi
 skill that handles each, because which of them to act on is the decision the review was for. That
 is also why it doesn't call `pr-update` or `copilot-review` itself, though it could.
 
-### Ideas to pare back or try
+### Which checks stayed
 
-The orientation report started as a list of everything cheap, to be cut down in use:
+The orientation report started as everything cheap to check, to be cut down once it had been used.
+After the run on Babel PR #1416 (December 2026):
 
-- **Other open PRs touching the same files** was tried and left out. On Babel PR #1416 (December
-  2026), 49 of 85 open PRs shared a file with it, nearly all through `config.yaml` and
-  `docs/sources/README.md`. Dropping any file touched by more than a tenth of open PRs still left
-  ten, none of them a real conflict risk. Running `git merge-tree` against each PR's head would be
-  accurate, but needs every `refs/pull/*/head` fetched first.
-- **The stale-description check** compares commit dates with the body's `lastEditedAt`. A commit
-  made before the last edit but pushed after it slips through.
-- **Running the repo's fast checks** is the slowest step by far, so it may want its own flag.
-- **Not yet tried:** issue comments on the closing issues since the PR was last touched; how long
-  the PR has been idle; whether the base's own CI is green, so a failure can be blamed correctly
-  before the merge rather than after.
-- **`--no-review`** is for when I want the branch ready but not yet a review's worth of tokens
-  spent on it. If it turns out to be the common case, flip the default.
+- **Other open PRs touching the same files is left out.** On that PR, 49 of 85 open PRs shared a
+  file with it, nearly all through `config.yaml` and `docs/sources/README.md`. Dropping any file
+  touched by more than a tenth of open PRs still left ten, none of them a real conflict risk.
+  Running `git merge-tree` against each PR's head would be accurate, but needs every
+  `refs/pull/*/head` fetched first.
+- **The stale-description check stays,** although it compares commit dates with the body's
+  `lastEditedAt`, so a commit made before the last edit but pushed after it slips through. Closing
+  that gap needs each commit's push time, which none of the PR fields the skill reads carries. The
+  check errs toward silence: the worst case is a `/pr-update` it didn't suggest.
+- **The repo's fast checks stay in the default run,** with no flag to skip them, although they are
+  the slowest step by far. They are what makes pushing the merge without asking safe. On Babel they
+  caught a test the base had added that the branch's new rule failed, which was fixed in its own
+  commit before the push.
+- **`--no-review` stays opt-in,** for when I want the branch ready but not yet a review's worth of
+  tokens spent on it. If it turns out to be the common case, flip the default.
+- **Two untried ideas are dropped:** how long the PR has been idle, which the PR page shows at a
+  glance, and whether the base's own CI is green, since step 4 now runs a failing check against the
+  base in a worktree to tell which side broke it. One is still untried and might be worth adding:
+  comments on the closing issues since the PR was last touched.
 
 ## Where pr-update, wrap and copilot-review overlap
 
