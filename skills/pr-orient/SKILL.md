@@ -24,7 +24,13 @@ git status --porcelain
 git worktree list
 gh pr view [<target>] --json number,url,state,isDraft,author,baseRefName,headRefName,isCrossRepository,maintainerCanModify,mergeable,mergeStateStatus,reviewDecision,closingIssuesReferences
 gh api user --jq .login
+gh pr checks <number>    # CI on the head as it stands, before step 4's push replaces it
 ```
+
+Keep the `gh pr checks` output for step 5. Once step 4 pushes, `gh pr checks` reports the new head,
+where every check is pending, and the old head's failures can't be read from it any more. It exits
+non-zero when a check is failing (1), when one is pending (8) and when the head has no checks at
+all, which here are answers, not errors.
 
 Stop and ask, saying which of these you found, when:
 
@@ -209,8 +215,9 @@ Each item is cheap and read-only. Report one line each, and leave out items with
     --jq '.data.repository.pullRequest'
   ```
 
-- **CI.** Failing or pending checks from `gh pr checks <number>`, on the head before this push.
-  Checks on the new head take a while, so say they are still running rather than waiting.
+- **CI.** Failing or pending checks on the head before this push, from the `gh pr checks` output
+  saved in step 0, not a fresh run. Checks on the new head take a while, so say they are still
+  running rather than waiting.
 - **Stale description.** Count the commits since the body was last edited (`lastEditedAt`, or
   `createdAt` if it never was):
   `git log --oneline --since=<that time> --no-merges <remote>/<base>..HEAD`. If there are any,
