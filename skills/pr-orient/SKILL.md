@@ -161,7 +161,16 @@ leaving, so step 4's lockfile check also covers the difference between the two b
 **Switch now, if step 0 decided to,** after the fetch so `<head ref>` exists. If `<local branch>`
 exists (`git show-ref --verify --quiet refs/heads/<local branch>`), run
 `git switch <local branch>`, and the checks below catch it up or stop on divergence. Otherwise run
-`git switch -c <local branch> --track <head ref>`.
+`git switch -c <local branch> --track <head ref>`. Note the branch you left
+(`git branch --show-current` just before the switch) as `<from>`.
+
+**Every stop after the switch says so.** Whatever stops the run from here on, in this step or a
+later one, begin by naming `<from>` and the branch now checked out, and offer `git switch <from>`
+to go back. A run that stops never reaches step 5's report, which is otherwise the only place the
+switch is mentioned. A user who thinks they are still on `<from>` will commit to the wrong branch,
+and in a checkout that something reads live, the switch has also changed what every other session
+sees. Don't switch back yourself: the stop is usually a question about the target branch, which is
+easiest to answer from it.
 
 ```bash
 git rev-parse --abbrev-ref @{u}                    # should print <head ref>
@@ -321,8 +330,8 @@ Note the merge commit's SHA as `<merge>`. Steps 5 and 6 read the merge through i
 
 Each item is cheap and read-only. Report one line each, and leave out items with nothing to say.
 
-- **Switched.** The branch step 1 switched away from, if it did. Step 0 checked that all of its
-  commits are on a remote, so nothing was left behind.
+- **Switched.** `<from>`, the branch step 1 switched away from, if it did. Step 0 checked that all
+  of its commits are on a remote, so nothing was left behind.
 - **Merge.** Commits behind before the merge, the conflicts and how each was resolved
   (`git show --remerge-diff <merge>` shows exactly what the resolution changed relative to git's
   own merge), check results, and the pushed head. With no `<merge>`, just say the branch already
