@@ -68,6 +68,15 @@ git for-each-ref --format='%(refname:short) %(upstream:short)' refs/heads |
   awk '$2 == "<head ref>" {print $1}'                  # local branches tracking the PR's head
 ```
 
+A branch named as the target with no PR (`gh pr view` answers `no pull requests found`) has no
+`headRefName`, so `<local branch>` is the branch named. If no local branch has that name, look for
+it on the remotes once the fetch below has run. One match is the `<head ref>` that step 1 tracks.
+With none, stop: there is no such branch. With more than one, ask which.
+
+```bash
+git for-each-ref --format='%(refname:short)' 'refs/remotes/*/<branch>'
+```
+
 Switch in place, not into a new worktree: the work that follows happens in this checkout, and a
 branch another worktree holds can't be checked out here. First check that leaving the current
 branch can't strand or mix up work. Each command below prints nothing when that check passes; the
