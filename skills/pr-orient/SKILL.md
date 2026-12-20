@@ -51,11 +51,24 @@ Stop and ask, saying which of these you found, when:
 - **You are on the default branch,** with no PR and no target named. There is nothing to merge in.
 
 **Switching to the target.** A target that isn't the current branch means "work on that one next",
-so switch this checkout to the PR's head in step 1 rather than stopping. Switch in place, not into
-a new worktree: the work that follows happens in this checkout, and a branch another worktree holds
-can't be checked out here. First check that leaving the current branch can't strand or mix up work.
-Each command below prints nothing when that check passes; the `for` loop and the `grep` also exit
-non-zero then, which is the passing case, not an error:
+so switch this checkout to the PR's head in step 1 rather than stopping. The current branch already
+is the target when no target was given, when the target names it, or when its upstream
+(`git rev-parse --abbrev-ref @{u}`) is the PR's `<head ref>`, defined below. Don't compare names
+alone: `gh pr checkout` and some worktree setups track a PR's head under another local name, and
+a name check would switch away from that branch and make a second one.
+
+The branch to switch to, `<local branch>`, is one that already tracks `<head ref>`, if there is
+one; otherwise it is `headRefName`. If more than one local branch tracks it, ask which.
+
+```bash
+git for-each-ref --format='%(refname:short) %(upstream:short)' refs/heads |
+  awk '$2 == "<head ref>" {print $1}'                  # local branches tracking the PR's head
+```
+
+Switch in place, not into a new worktree: the work that follows happens in this checkout, and a
+branch another worktree holds can't be checked out here. First check that leaving the current
+branch can't strand or mix up work. Each command below prints nothing when that check passes; the
+`for` loop and the `grep` also exit non-zero then, which is the passing case, not an error:
 
 ```bash
 git fetch --prune --all                      # first: see below
@@ -64,7 +77,7 @@ git status --porcelain
 for f in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD sequencer rebase-merge rebase-apply BISECT_LOG; do
   test -e "$(git rev-parse --git-path "$f")" && echo "in progress: $f"
 done
-git worktree list --porcelain | grep -x -B2 "branch refs/heads/<headRefName>"
+git worktree list --porcelain | grep -x -B2 "branch refs/heads/<local branch>"
 ```
 
 The fetch has to come first, and it has to cover every remote. `--not --remotes` reads the
@@ -89,7 +102,7 @@ branch instead: the user asked about the target.
   --porcelain` doesn't show these. `--git-path` finds them in a linked worktree too. `sequencer`
   is what catches a multi-commit cherry-pick or revert paused between commits: once a conflict in
   one is resolved and committed, `CHERRY_PICK_HEAD` is gone and only `sequencer` remains.
-- **Another worktree has the head branch checked out.** The `grep` prints its directory, two lines
+- **Another worktree has `<local branch>` checked out.** The `grep` prints its directory, two lines
   up. Name it and suggest running `/pr-orient` there, or removing that worktree once it is clean
   and pushed and then running this again.
 - **The PR is from a fork** (`isCrossRepository`): ask before switching, rather than refusing. A
@@ -136,10 +149,10 @@ Shell variables don't survive between commands, so write `<start>` down and subs
 literally. Step 4 diffs against it. When step 0 decided to switch, `<start>` is the branch you are
 leaving, so step 4's lockfile check also covers the difference between the two branches.
 
-**Switch now, if step 0 decided to,** after the fetch so `<head ref>` exists. If a local branch has
-the head's name (`git show-ref --verify --quiet refs/heads/<headRefName>`), run
-`git switch <headRefName>`, and the checks below catch it up or stop on divergence. Otherwise run
-`git switch -c <headRefName> --track <head ref>`.
+**Switch now, if step 0 decided to,** after the fetch so `<head ref>` exists. If `<local branch>`
+exists (`git show-ref --verify --quiet refs/heads/<local branch>`), run
+`git switch <local branch>`, and the checks below catch it up or stop on divergence. Otherwise run
+`git switch -c <local branch> --track <head ref>`.
 
 ```bash
 git rev-parse --abbrev-ref @{u}                    # should print <head ref>
