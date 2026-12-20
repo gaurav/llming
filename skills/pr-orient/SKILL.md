@@ -53,32 +53,43 @@ Stop and ask, saying which of these you found, when:
 **Switching to the target.** A target that isn't the current branch means "work on that one next",
 so switch this checkout to the PR's head in step 1 rather than stopping. Switch in place, not into
 a new worktree: the work that follows happens in this checkout, and a branch another worktree holds
-can't be checked out here. First check that leaving the current branch can't strand or mix up work:
+can't be checked out here. First check that leaving the current branch can't strand or mix up work.
+Each command below prints nothing when that check passes; the `for` loop and the `grep` also exit
+non-zero then, which is the passing case, not an error:
 
 ```bash
-git rev-list --count HEAD --not --remotes   # must print 0
-git status --porcelain                       # must print nothing
+git fetch --prune <remote>                   # first: see below
+git log --oneline HEAD --not --remotes       # commits that are on no remote
+git status --porcelain
 for f in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply BISECT_LOG; do
   test -e "$(git rev-parse --git-path "$f")" && echo "in progress: $f"
-done                                         # must print nothing
-git worktree list --porcelain | grep -x -B2 "branch refs/heads/<headRefName>"   # must print nothing
+done
+git worktree list --porcelain | grep -x -B2 "branch refs/heads/<headRefName>"
 ```
 
-Refuse to switch, saying which check failed, when:
+The fetch has to come first. `--not --remotes` reads the remote-tracking refs as they are locally,
+and a stale ref for a branch already deleted on GitHub would vouch for commits that step 1's
+`--prune` is about to orphan.
 
-- **The current branch has commits on no remote.** They would exist only on this computer once you
-  leave. The count catches commits ahead of the upstream, a branch never pushed and an upstream
-  pointing somewhere else. Being behind the remote is fine: switching away loses nothing. A branch
-  that was squash-merged, and whose remote branch was then deleted, trips this too. Say that may
-  be the reason, and leave the decision to the user.
-- **The tree isn't clean,** untracked files included, since they would follow the switch.
+If any check fails, **stop the run** and say which one. Don't fall back to orienting the current
+branch instead: the user asked about the target.
+
+- **Commits on no remote.** They would exist only on this computer once you leave. List them (the
+  `git log` above), so the user can decide. This catches commits ahead of the upstream, a branch
+  never pushed and an upstream pointing somewhere else. Being behind the remote is fine: switching
+  away loses nothing. If the branch looks finished, say it may have been squash-merged and its
+  remote branch deleted, which also leaves its commits on no remote.
+- **The tree isn't clean.** Before a switch this counts every change, your own and untracked files
+  included, since they would all follow the switch. It goes beyond the "changes you didn't make"
+  stop above, which is about merging on top of them.
 - **A merge, rebase, cherry-pick, revert or bisect is in progress.** A clean `git status
   --porcelain` doesn't show these. `--git-path` finds them in a linked worktree too.
 - **Another worktree has the head branch checked out.** The `grep` prints its directory, two lines
-  up: name it, since the work belongs there.
-- **The PR is from a fork** (`isCrossRepository`): ask. A fork's `headRefName` is often `main`, and
-  switching to your local branch of that name would then fast-forward your own `main` onto the
-  fork's commits.
+  up. Name it and suggest running `/pr-orient` there, or removing that worktree once it is clean
+  and pushed and then running this again.
+- **The PR is from a fork** (`isCrossRepository`): ask before switching, rather than refusing. A
+  fork's `headRefName` is often `main`, and switching to your local branch of that name would then
+  fast-forward your own `main` onto the fork's commits.
 
 Two things change step 4's push, without stopping here:
 
@@ -109,7 +120,7 @@ report.
 
 ```bash
 git rev-parse HEAD                                 # note it as <start>, before anything moves HEAD
-git fetch --prune <remote>                         # and <head remote> too, if it's a different one
+git fetch --prune <remote>                         # and <head remote>; skip if step 0 did
 ```
 
 Shell variables don't survive between commands, so write `<start>` down and substitute it
@@ -258,9 +269,10 @@ Note the merge commit's SHA as `<merge>`. Steps 5 and 6 read the merge through i
    say, that the branch's new rule predates). Fix a mechanical one in its own commit after the
    merge. Otherwise, stop before pushing and report it with a
    recommendation. Don't push a merge that breaks checks the branch passed before.
-3. **Push.** Run `git push <head remote> HEAD:refs/heads/<headRefName>`, **never** `--force` or
-   `--force-with-lease`. Naming the destination means a mismatched or missing upstream can't send
-   the push somewhere else, or make `push.default=simple` refuse it. If it's rejected,
+3. **Push,** unless `HEAD` already equals `<head ref>`, which happens when nothing was merged, fixed
+   or committed locally. Run `git push <head remote> HEAD:refs/heads/<headRefName>`, **never**
+   `--force` or `--force-with-lease`. Naming the destination means a mismatched or missing upstream
+   can't send the push somewhere else, or make `push.default=simple` refuse it. If it's rejected,
    stop and say why, with a recommendation (usually: someone pushed meanwhile, so re-run from
    step 1). A signing or agent failure is handled as in step 3.
 4. **Confirm the push against the remote.** The exit status isn't proof:
