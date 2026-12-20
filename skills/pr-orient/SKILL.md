@@ -58,7 +58,10 @@ alone: `gh pr checkout` and some worktree setups track a PR's head under another
 a name check would switch away from that branch and make a second one.
 
 The branch to switch to, `<local branch>`, is one that already tracks `<head ref>`, if there is
-one; otherwise it is `headRefName`. If more than one local branch tracks it, ask which.
+one. If more than one does, ask which. Otherwise it is `headRefName` for a PR within one repo, and
+`<headRepositoryOwner.login>-<headRefName>` for a PR from a fork (`isCrossRepository`). A fork's
+`headRefName` is often `main`, and under its own name step 1 would switch to your local `main` and
+fast-forward it onto the fork's commits.
 
 ```bash
 git for-each-ref --format='%(refname:short) %(upstream:short)' refs/heads |
@@ -105,9 +108,6 @@ branch instead: the user asked about the target.
 - **Another worktree has `<local branch>` checked out.** The `grep` prints its directory, two lines
   up. Name it and suggest running `/pr-orient` there, or removing that worktree once it is clean
   and pushed and then running this again.
-- **The PR is from a fork** (`isCrossRepository`): ask before switching, rather than refusing. A
-  fork's `headRefName` is often `main`, and switching to your local branch of that name would then
-  fast-forward your own `main` onto the fork's commits.
 
 Two things change step 4's push, without stopping here:
 
