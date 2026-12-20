@@ -58,7 +58,7 @@ Each command below prints nothing when that check passes; the `for` loop and the
 non-zero then, which is the passing case, not an error:
 
 ```bash
-git fetch --prune <remote>                   # first: see below
+git fetch --prune --all                      # first: see below
 git log --oneline HEAD --not --remotes       # commits that are on no remote
 git status --porcelain
 for f in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD sequencer rebase-merge rebase-apply BISECT_LOG; do
@@ -67,9 +67,12 @@ done
 git worktree list --porcelain | grep -x -B2 "branch refs/heads/<headRefName>"
 ```
 
-The fetch has to come first. `--not --remotes` reads the remote-tracking refs as they are locally,
-and a stale ref for a branch already deleted on GitHub would vouch for commits that step 1's
-`--prune` is about to orphan.
+The fetch has to come first, and it has to cover every remote. `--not --remotes` reads the
+remote-tracking refs of all of them as they are locally, and a stale ref for a branch already
+deleted on GitHub would vouch for commits that are now only on this computer. On a fork checkout
+the branch you are leaving was probably pushed to `origin` while `<remote>` is `upstream`, so
+fetching `<remote>` alone leaves exactly the stale ref that matters. If a remote can't be fetched,
+say which: its refs can't be trusted for this check.
 
 If any check fails, **stop the run** and say which one. Don't fall back to orienting the current
 branch instead: the user asked about the target.
