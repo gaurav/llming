@@ -61,7 +61,7 @@ non-zero then, which is the passing case, not an error:
 git fetch --prune <remote>                   # first: see below
 git log --oneline HEAD --not --remotes       # commits that are on no remote
 git status --porcelain
-for f in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply BISECT_LOG; do
+for f in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD sequencer rebase-merge rebase-apply BISECT_LOG; do
   test -e "$(git rev-parse --git-path "$f")" && echo "in progress: $f"
 done
 git worktree list --porcelain | grep -x -B2 "branch refs/heads/<headRefName>"
@@ -83,7 +83,9 @@ branch instead: the user asked about the target.
   included, since they would all follow the switch. It goes beyond the "changes you didn't make"
   stop above, which is about merging on top of them.
 - **A merge, rebase, cherry-pick, revert or bisect is in progress.** A clean `git status
-  --porcelain` doesn't show these. `--git-path` finds them in a linked worktree too.
+  --porcelain` doesn't show these. `--git-path` finds them in a linked worktree too. `sequencer`
+  is what catches a multi-commit cherry-pick or revert paused between commits: once a conflict in
+  one is resolved and committed, `CHERRY_PICK_HEAD` is gone and only `sequencer` remains.
 - **Another worktree has the head branch checked out.** The `grep` prints its directory, two lines
   up. Name it and suggest running `/pr-orient` there, or removing that worktree once it is clean
   and pushed and then running this again.
