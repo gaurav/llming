@@ -1,6 +1,6 @@
 ---
 name: pr-orient
-description: Get oriented on an existing pull request or branch before working on it — fetch, bring the local base branch up to date, merge the base into the branch so the PR is mergeable again, push that merge, gather the PR's state (CI, review threads, open checkboxes, stale description), then run a code review and rank what to do next. Use when the user says "/pr-orient", "orient me on this PR", "catch this branch up with main", "get this PR mergeable", or starts a session on an existing branch or PR. Pass --no-review to stop after the setup and orientation report.
+description: Get oriented on an existing pull request or branch before working on it — fetch, bring the local base branch up to date, merge the base into the branch so the PR is mergeable again, push that merge, gather the PR's state (CI, review threads, open checkboxes, stale description), then run a code review and rank what to do next. Use when the user says "/pr-orient", "orient me on this PR", "catch this branch up with main", "get this PR mergeable", starts a session on an existing branch or PR, or names a PR to work on next ("/pr-orient 62", "let's work on PR 62 next"), switching to it first. Pass --no-review to stop after the setup and orientation report.
 ---
 
 # pr-orient
@@ -48,9 +48,37 @@ Stop and ask, saying which of these you found, when:
   two. Don't stash it.
 - **The PR is closed or merged.** `gh pr view` happily returns a merged PR for its old branch, and
   pushing a merge into it adds commits nothing will ever merge.
-- **The current branch isn't the PR's head.** If `git worktree list` shows the head branch checked
-  out elsewhere, name that directory: the work belongs there. Otherwise ask before switching.
 - **You are on the default branch,** with no PR and no target named. There is nothing to merge in.
+
+**Switching to the target.** A target that isn't the current branch means "work on that one next",
+so switch this checkout to the PR's head in step 1 rather than stopping. Switch in place, not into
+a new worktree: the work that follows happens in this checkout, and a branch another worktree holds
+can't be checked out here. First check that leaving the current branch can't strand or mix up work:
+
+```bash
+git rev-list --count HEAD --not --remotes   # must print 0
+git status --porcelain                       # must print nothing
+for f in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply BISECT_LOG; do
+  test -e "$(git rev-parse --git-path "$f")" && echo "in progress: $f"
+done                                         # must print nothing
+git worktree list --porcelain | grep -x -B2 "branch refs/heads/<headRefName>"   # must print nothing
+```
+
+Refuse to switch, saying which check failed, when:
+
+- **The current branch has commits on no remote.** They would exist only on this computer once you
+  leave. The count catches commits ahead of the upstream, a branch never pushed and an upstream
+  pointing somewhere else. Being behind the remote is fine: switching away loses nothing. A branch
+  that was squash-merged, and whose remote branch was then deleted, trips this too. Say that may
+  be the reason, and leave the decision to the user.
+- **The tree isn't clean,** untracked files included, since they would follow the switch.
+- **A merge, rebase, cherry-pick, revert or bisect is in progress.** A clean `git status
+  --porcelain` doesn't show these. `--git-path` finds them in a linked worktree too.
+- **Another worktree has the head branch checked out.** The `grep` prints its directory, two lines
+  up: name it, since the work belongs there.
+- **The PR is from a fork** (`isCrossRepository`): ask. A fork's `headRefName` is often `main`, and
+  switching to your local branch of that name would then fast-forward your own `main` onto the
+  fork's commits.
 
 Two things change step 4's push, without stopping here:
 
@@ -82,12 +110,21 @@ report.
 ```bash
 git rev-parse HEAD                                 # note it as <start>, before anything moves HEAD
 git fetch --prune <remote>                         # and <head remote> too, if it's a different one
-git rev-parse --abbrev-ref @{u}                    # should print <head ref>
-git rev-list --left-right --count HEAD...<head ref>    # prints "<ours> <theirs>"
 ```
 
 Shell variables don't survive between commands, so write `<start>` down and substitute it
-literally. Step 4 diffs against it.
+literally. Step 4 diffs against it. When step 0 decided to switch, `<start>` is the branch you are
+leaving, so step 4's lockfile check also covers the difference between the two branches.
+
+**Switch now, if step 0 decided to,** after the fetch so `<head ref>` exists. If a local branch has
+the head's name (`git show-ref --verify --quiet refs/heads/<headRefName>`), run
+`git switch <headRefName>`, and the checks below catch it up or stop on divergence. Otherwise run
+`git switch -c <headRefName> --track <head ref>`.
+
+```bash
+git rev-parse --abbrev-ref @{u}                    # should print <head ref>
+git rev-list --left-right --count HEAD...<head ref>    # prints "<ours> <theirs>"
+```
 
 - `0 0`: in sync.
 - Only `<theirs>`: someone pushed (a reviewer, Copilot, another machine). Fast-forward with
@@ -241,6 +278,8 @@ Note the merge commit's SHA as `<merge>`. Steps 5 and 6 read the merge through i
 
 Each item is cheap and read-only. Report one line each, and leave out items with nothing to say.
 
+- **Switched.** The branch step 1 switched away from, if it did. Step 0 checked that all of its
+  commits are on a remote, so nothing was left behind.
 - **Merge.** Commits behind before the merge, the conflicts and how each was resolved
   (`git show --remerge-diff <merge>` shows exactly what the resolution changed relative to git's
   own merge), check results, and the pushed head. With no `<merge>`, just say the branch already
