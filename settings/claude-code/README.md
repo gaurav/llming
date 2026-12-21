@@ -10,23 +10,23 @@ My [Claude Code](https://claude.com/claude-code) setup, in two files and one set
   for one, and always as a draft; record a failed approach in the commit messages and, where someone
   might try it again, in the code or docs as why the code is the way it is now, with an issue or a
   closed PR for anything a commit message can't hold; leave merging a PR to me, after a human has
-  reviewed it; switch branches in place rather than make worktrees, unless the repo asks for one or
-  another agent shares the checkout, and never over changes the agent didn't make, its own
-  uncommitted work or an ignored file; never open a file holding a secret, which would mean rotating
-  it; when my password manager's SSH agent locks while the computer sleeps and commit signing or a
-  push fails, wait for me rather than making unsigned commits or switching to HTTPS; and read a page
-  I will act on from the site or my browser save, never through a fetch proxy. Because I work on
-  several computers, Claude Code also treats anything not pushed (a gitignored folder, a scratch
-  directory, an installed setting) and its own memory as missing from the others. When we wrap up,
-  it records in the repository everything I'd need to carry on elsewhere and pushes it to the
-  working branch, never the default one: what was done in commit messages, what is left in the PR
-  description, an issue for anything longer, and no progress notes in a README or `CLAUDE.md`. A
-  fact true on only one computer stays in its memory, or is told to me where memory can't be
-  written. It writes every repository for someone other than me, even a private one only I use,
-  saying only what holds in any clone; commits and pushes the script that rebuilds a file a note,
-  document or PR relies on, says how to run it, and asks first if that script belongs in another
-  repository or this one isn't mine; and reports a missing file as perhaps on another computer
-  rather than lost. Installed as `~/.claude/CLAUDE.md`.
+  reviewed it; switch branches in place rather than make worktrees, unless the repo or a skill asks
+  for one or another agent shares the checkout (a subagent stays in the one it was given), and never
+  over changes the agent didn't make, its own uncommitted work or an ignored file; never open a file
+  holding a secret, which would mean rotating it; when my password manager's SSH agent locks while
+  the computer sleeps and commit signing or a push fails, wait for me rather than making unsigned
+  commits or switching to HTTPS; and read a page I will act on from the site or my browser save,
+  never through a fetch proxy. Because I work on several computers, Claude Code also treats anything
+  not pushed (a gitignored folder, a scratch directory, an installed setting) and its own memory as
+  missing from the others. When we wrap up, it records in the repository everything I'd need to
+  carry on elsewhere and pushes it to the working branch, never the default one: what was done in
+  commit messages, what is left in the PR description, an issue for anything longer, and no progress
+  notes in a README or `CLAUDE.md`. A fact true on only one computer stays in its memory, or is told
+  to me where memory can't be written. It writes every repository for someone other than me, even a
+  private one only I use, saying only what holds in any clone; commits and pushes the script that
+  rebuilds a file a note, document or PR relies on, says how to run it, and asks first if that
+  script belongs in another repository or this one isn't mine; and reports a missing file as perhaps
+  on another computer rather than lost. Installed as `~/.claude/CLAUDE.md`.
 - `autoCompactWindow`, set to 600K tokens: how full the context can get before Claude Code compacts
   the conversation. It goes in `~/.claude/settings.json`, so it's under [Install](#install) rather
   than in a file here.

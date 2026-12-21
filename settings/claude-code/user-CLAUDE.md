@@ -22,9 +22,13 @@ ready: they would follow you to the next one. `git status` doesn't list ignored 
 switch silently overwrites one that the other branch tracks, so use
 `git switch --no-overwrite-ignore`, and stop and ask if it refuses.
 
-Use a `git worktree` instead when a repo's own `CLAUDE.md` or `AGENTS.md` asks for
-one, when another agent may be working in the same checkout (you were started as a background or
-scheduled agent, or I've said one is running), or for a big, radical change you want kept apart.
+Use a `git worktree` instead when a repo's own `CLAUDE.md` or `AGENTS.md` asks for one, when a skill
+asks for a temporary one (remove it afterwards), when another agent may be working in the same
+checkout (you are a background or scheduled session of your own, a subagent you started is still
+running, or I've said one is), or for a big, radical change you want kept apart. If you are a
+subagent, stay in the checkout you were given, and don't switch its branch or make a worktree unless
+your prompt or a skill you were told to run says to: whoever started you is looking for your work
+there.
 
 An approach that was tried and failed belongs in the commit messages and, if someone is likely to
 try it again, also in the code or docs, so they don't go the same wrong way. In the code or docs,
