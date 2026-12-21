@@ -74,6 +74,21 @@ It has to cover every remote. On a fork checkout the branch you are leaving was 
 deleted on GitHub would vouch for commits that are now only on this computer. If a remote can't be
 fetched, say which: its refs can't be trusted for the checks below.
 
+**In a narrow clone, fetch each branch by name as well.** A clone made with `--single-branch`, which
+`--depth` implies, only fetches one branch: `git config --get-all remote.<remote>.fetch` names it
+instead of printing `refs/heads/*`. A missing ref there doesn't mean the branch is gone. So for
+`<head ref>`, `<remote>/<base>` and the branch you are leaving, ask the remote:
+
+```bash
+git ls-remote <remote> refs/heads/<name>                              # empty: really gone
+git fetch <remote> +refs/heads/<name>:refs/remotes/<remote>/<name>    # if it was listed
+git update-ref -d refs/remotes/<remote>/<name>                        # if it wasn't
+```
+
+Do this even for a ref that exists, and again wherever this skill fetches: `git fetch --prune`
+neither updates nor removes a ref fetched this way, so it goes stale without a sign. If you put the
+name in a shell variable, write `${name}`: zsh reads the `:r` in `$name:refs/...` as a modifier.
+
 Then find `<local branch>`, the PR's branch in this clone. A local branch is the PR's when either:
 
 - **It has the name this skill would give it:** `headRefName` for a PR within one repo, whatever its
@@ -128,17 +143,20 @@ done
 git worktree list --porcelain | grep -x -B2 "branch refs/heads/<local branch>"
 ```
 
-**A branch with no PR that isn't local** is looked for on the remotes. The command exits 0 whether
-or not anything matches, so read its output, not its status. One match is the `<head ref>` that step
-1 tracks. Run the candidate lookup above with it, the branch's name standing in for `<headRefName>`:
+**A branch with no PR that isn't local** is looked for on the remotes themselves, since a narrow
+clone has no ref for it:
+
+```bash
+for r in $(git remote); do git ls-remote "$r" "refs/heads/<branch>" | sed "s|^|$r |"; done
+```
+
+It exits 0 whether or not anything matches, so read its output, not its status. One match is the
+`<head ref>` that step 1 tracks, `<that remote>/<branch>`: fetch it by name, as above, if it has no
+ref here. Run the candidate lookup above with it, the branch's name standing in for `<headRefName>`:
 a local branch that already tracks it under another name is `<local branch>`, as for a PR. With more
 than one match, ask which. With none, stop: there is no such branch. Say that the fetch was the only
 thing that changed anything, and name any remote branch with a similar name, since a typo is the
 likeliest cause.
-
-```bash
-git for-each-ref --format='%(refname:short)' 'refs/remotes/*/<branch>'
-```
 
 If any check fails, **stop the run** and say which one. Don't fall back to orienting the current
 branch instead: the user asked about the target.
@@ -201,16 +219,23 @@ Shell variables don't survive between commands, so write `<start>` down and subs
 literally. Step 4 diffs against it. When step 0 decided to switch, `<start>` is the branch you are
 leaving, so step 4's lockfile check also covers the difference between the two branches.
 
-**Switch now, if step 0 decided to,** after the fetch so `<head ref>` exists. If `<local branch>`
-exists (`git show-ref --verify --quiet refs/heads/<local branch>`), run
-`git switch --no-overwrite-ignore <local branch>`, and the checks below catch it up or stop on
-divergence. Otherwise run `git switch --no-overwrite-ignore -c <local branch> --track <head ref>`.
-Without that flag, a gitignored file here that the target branch tracks is replaced with no warning,
-and `git status --porcelain` never listed it. If git refuses because of one, stop and name the file:
-it may be the only copy. Note the branch you left
-(`git branch --show-current` just before the switch) as `<from>`. On a detached HEAD that prints
-nothing: use `<start>` as `<from>`, and `git switch --detach <start>` wherever `git switch <from>`
-appears below.
+**Switch now, if step 0 decided to,** after the fetch so `<head ref>` exists. Note the branch you
+are leaving (`git branch --show-current`) as `<from>`. On a detached HEAD that prints nothing: use
+`<start>` as `<from>`, and `git switch --detach <start>` wherever `git switch <from>` appears below.
+
+```bash
+git show-ref --verify --quiet refs/heads/<local branch>                       # does it exist?
+git switch --no-overwrite-ignore <local branch>                               # if it does
+git switch --no-overwrite-ignore -c <local branch> --no-track <head ref>      # if it doesn't
+```
+
+The checks below then catch an existing branch up, or stop on divergence. Without
+`--no-overwrite-ignore`, a gitignored file here that the target branch tracks is replaced with no
+warning, and `git status --porcelain` never listed it. If git refuses because of one, stop and name
+the file (git calls it "untracked"), and say that nothing was switched: it may be the only copy.
+
+`--no-track` because `--track` fails in a narrow clone, and fails late: no branch is made, but the
+PR's files are left staged on `<from>`. The upstream is set below instead.
 
 **Every stop after the switch says so.** Whatever stops the run from here on, in this step or a
 later one, begin by naming `<from>` and the branch now checked out, and offer `git switch <from>` to
@@ -235,13 +260,20 @@ git rev-list --left-right --count HEAD...<head ref>    # prints "<ours> <theirs>
   them in the report so the user knows they're going up.
 - Both: diverged. Stop and ask: reconciling two histories is the user's decision, not a setup
   step.
-- `<head ref>` is unknown after the fetch: the PR's branch is gone from its remote. Stop and ask.
+- `<head ref>` is unknown after the fetch, and `git ls-remote` doesn't list the branch either (see
+  step 0): the PR's branch is gone from its remote. Stop and ask.
 
-The upstream only matters for what plain `git pull` and `git push` do later. If `@{u}` is unset
-(`fatal: no upstream configured`), set it with `git branch -u <head ref>`. If it fails with
-`not stored as a remote-tracking branch`, the branch tracks the fork by URL, which works: leave it.
-If it names something else, leave it, since this skill never reads it, but put it in the report and
-offer that command: changing where the user's own pushes go is their call.
+The upstream only matters for what plain `git pull` and `git push` do later, since this skill never
+reads it:
+
+- **Unset** (`fatal: no upstream configured`), as on a branch just created: set it with
+  `git branch -u <head ref>`. In a narrow clone that fails too. Say in the report that the branch
+  has no upstream because of how the repo was cloned, and that
+  `git remote set-branches <head remote> '*'` followed by a fetch widens it.
+- **`not stored as a remote-tracking branch`:** the branch tracks a URL or a ref with no local copy,
+  which works. Leave it.
+- **Something else:** leave it, but put it in the report and offer that command. Changing where the
+  user's own pushes go is their call.
 
 With no PR, `<head ref>` is the branch's upstream: the remote branch step 0 found, if it had to
 look, and otherwise `@{u}`. Run the checks above against it. If the branch has no upstream, it has
