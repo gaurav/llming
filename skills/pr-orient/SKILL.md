@@ -144,9 +144,12 @@ yet. Below:
   name it explicitly rather than trusting `@{u}`, because a branch made with `git checkout -b feat
   origin/main`, as some worktree setups do, has `origin/main` as its upstream.
 
-**No PR for the branch?** Merge the default branch, run steps 1–3 and the checks in step 4, but
-don't push: without a PR, nothing says the branch is meant to be on GitHub at all. Say so in the
-report.
+**No PR for the branch?** `gh pr view` says so with `no pull requests found for branch`, and only
+that answer means it. Any other failure (authentication, the network, a PR number that doesn't
+exist) is an error: stop and report it, rather than carrying on as if the branch had no PR. With no
+PR, skip `gh pr checks`, which needs a number. Merge the default branch, run steps 1–3 and the
+checks in step 4, but don't push: without a PR, nothing says the branch is meant to be on GitHub at
+all. Say so in the report.
 
 ## Step 1 — Fetch, and catch up with the PR's head
 
