@@ -200,8 +200,9 @@ The upstream only matters for what plain `git pull` and `git push` do later. If 
 else, leave it, since this skill never reads it, but put it in the report and offer that command:
 changing where the user's own pushes go is their call.
 
-With no PR there is no `<head ref>`. Compare against `@{u}` if the branch has one, and if it
-doesn't, the branch has never been pushed and there is nothing to catch up with.
+With no PR, `<head ref>` is the branch's upstream: the remote branch step 0 found, if it had to
+look, and otherwise `@{u}`. Run the checks above against it. If the branch has no upstream, it has
+never been pushed, and there is nothing to catch up with.
 
 ## Step 2 — Bring the local base branch up to date
 
