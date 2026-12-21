@@ -173,12 +173,14 @@ exists (`git show-ref --verify --quiet refs/heads/<local branch>`), run
 (`git branch --show-current` just before the switch) as `<from>`.
 
 **Every stop after the switch says so.** Whatever stops the run from here on, in this step or a
-later one, begin by naming `<from>` and the branch now checked out, and offer `git switch <from>`
-to go back. A run that stops never reaches step 5's report, which is otherwise the only place the
-switch is mentioned. A user who thinks they are still on `<from>` will commit to the wrong branch,
-and in a checkout that something reads live, the switch has also changed what every other session
-sees. Don't switch back yourself: the stop is usually a question about the target branch, which is
-easiest to answer from it.
+later one, begin by naming `<from>` and the branch now checked out, and offer `git switch <from>` to
+go back. If the stop leaves a merge in progress in this checkout (a signing failure, a conflict
+needing a decision), offer `git merge --abort && git switch <from>` instead: `git switch` refuses
+while a merge is in progress. A run that stops never reaches step 5's report, which is otherwise the
+only place the switch is mentioned. A user who thinks they are still on `<from>` will commit to the
+wrong branch, and in a checkout that something reads live, the switch has also changed what every
+other session sees. Don't switch back yourself: the stop is usually a question about the target
+branch, which is easiest to answer from it.
 
 ```bash
 git rev-parse --abbrev-ref @{u}                    # should print <head ref>
