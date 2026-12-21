@@ -33,9 +33,20 @@ gh pr checks <number> --repo <base repo>   # CI on the head now, before step 4's
 fork checkout, and this repo when it prints nothing. Pass `--repo <base repo>` to every `gh pr`
 call in this skill: without it, `gh` answers for the clone's default repo, which on a fork checkout
 is the fork, and either fails or returns a different PR with the same number. `gh api` has no
-`--repo`, so the GraphQL query in step 5 takes its owner and repo from `<base repo>` too. With
-`--repo`, `gh pr view` needs an argument, so with no target given pass the current branch
-(`git branch --show-current`).
+`--repo`, so the GraphQL query in step 5 takes its owner and repo from `<base repo>` too.
+
+**What to pass as `<target>`.** With `--repo`, `gh pr view` needs an argument. A PR number or URL
+goes in as it is. For a branch (the one named, or `git branch --show-current` when no target was
+given), try these in order until one finds a PR:
+
+1. `<fork owner>:<branch>`, on a fork checkout. `gh` finds a fork's PR only in this form: the bare
+   name fails, or returns a PR from a branch of the same name in the base repo.
+2. `<branch>`. A PR within one repo is found only by the bare name, never with an owner.
+3. The branch it tracks, when that has another name. This finds the PR of a branch checked out as
+   `<owner>-<branch>` (below). `git config branch.<branch>.merge` prints it. For
+   `refs/heads/<name>`, pass `<name>`, with `<owner>:` in front if
+   `git config branch.<branch>.remote` is a fork. For `refs/pull/<n>/head`, pass `<n>`. Skip the
+   base repo's default branch: that is only what the branch was cut from.
 
 Keep the `gh pr checks` output for step 5. Once step 4 pushes, `gh pr checks` reports the new head,
 where every check is pending, and the old head's failures can't be read from it any more. It exits
@@ -170,11 +181,11 @@ yet. Below:
   origin/main`, as some worktree setups do, has `origin/main` as its upstream.
 
 **No PR for the branch?** `gh pr view` says so with `no pull requests found for branch`, and only
-that answer means it. Any other failure (authentication, the network, a PR number that doesn't
-exist) is an error: stop and report it, rather than carrying on as if the branch had no PR. With no
-PR, skip `gh pr checks`, which needs a number. Merge the default branch, run steps 1–3 and the
-checks in step 4, but don't push: without a PR, nothing says the branch is meant to be on GitHub at
-all. Say so in the report.
+that answer, to every form of the name above, means it. Any other failure (authentication, the
+network, a PR number that doesn't exist) is an error: stop and report it, rather than carrying on as
+if the branch had no PR. With no PR, skip `gh pr checks`, which needs a number. Merge the default
+branch, run steps 1–3 and the checks in step 4, but don't push: without a PR, nothing says the
+branch is meant to be on GitHub at all. Say so in the report.
 
 ## Step 1 — Fetch, and catch up with the PR's head
 
