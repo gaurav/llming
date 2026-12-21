@@ -364,8 +364,9 @@ happens; a rejected push stops and asks with a recommendation. A branch with no 
 locally and no push, because nothing yet says it's meant to be on GitHub.
 
 Naming a PR you aren't on means "work on that next", so the skill switches to it rather than
-stopping to ask. It refuses only when leaving the current branch could strand work on this computer
-(commits on no remote) or carry work across (a dirty tree, an operation in progress). A fork's PR is
+stopping to ask. It refuses only when switching could strand work on this computer (commits on no
+remote), carry work across (a dirty tree, an operation in progress) or destroy it (a gitignored file
+that the PR's branch tracks, which git overwrites without a word). A fork's PR is
 checked out as `<owner>-<branch>`, because a fork's head is often called `main` and under its own
 name would land on, and fast-forward, the local `main`. A local branch that tracks the PR's head
 under another name is reused, but only after asking if it has commits of its own: a branch stacked
