@@ -158,9 +158,9 @@ git rev-parse HEAD                                 # note it as <start>, before 
 git fetch --prune <remote>                         # and <head remote>, if it differs
 ```
 
-Before a switch, step 0's `git fetch --prune --all` has already fetched both, so skip this, unless
-the fork's remote was added after that fetch: then fetch `<head remote>` now, or `<head ref>`
-won't exist for the switch below.
+Always run the first line. Run the fetch too, unless step 0 decided to switch: its
+`git fetch --prune --all` has then fetched both already. The exception is a fork's remote added
+after that fetch, which needs fetching now, or `<head ref>` won't exist for the switch below.
 
 Shell variables don't survive between commands, so write `<start>` down and substitute it
 literally. Step 4 diffs against it. When step 0 decided to switch, `<start>` is the branch you are
