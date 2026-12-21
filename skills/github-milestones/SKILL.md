@@ -22,8 +22,8 @@ gh api "repos/<owner>/<repo>/milestones?state=open" --paginate \
 ## Buckets
 
 The buckets, what each one means, and the rules for them live in `MILESTONES.md` in the
-`gaurav/milestones` repository. Read it before putting an issue in a bucket or touching a bucket
-milestone:
+`gaurav/milestones` repository. Read it before putting an issue in a bucket, touching a bucket
+milestone, or suggesting a change to a bucket's due date:
 
 ```bash
 gh api repos/gaurav/milestones/contents/MILESTONES.md --jq .content | base64 -d
@@ -33,16 +33,13 @@ If it can't be fetched, say so and leave buckets alone rather than working from 
 
 ## Release and deadline milestones
 
-Named for a release (`tool-name v1.2`) or a date (`2026aug22`). These are usually dated, and the
-date means one of two things:
+Named for a release (`tool-name v1.2`) or a date (`2026aug22`). These are usually dated, but the
+date is approximate — "around the start of next month", not that exact day — unless an issue or the
+user says it is a hard deadline. In a repository whose last release was v1.1, `v1.2` can simply mean
+*the next release, whenever that is*, which still ranks above Needed soon.
 
-- **Hard or semi-hard** — a delivery expected for testing on that date, or the last day a build can
-  start and still finish before another deadline.
-- **Soft** — in a repository whose last release was v1.1, `v1.2` can simply mean *the next release,
-  whenever that is*: ranked above Needed soon, with a date that is a hope.
-
-Most are soft, so most drift into the past. A soft milestone being past due is normal and not
-something to report.
+Most of these dates drift into the past. That is normal and not an alarm; what to do about it is
+under *Suggesting due dates*.
 
 ## Milestones are releases
 
@@ -66,17 +63,64 @@ gh issue create --repo <owner>/<repo> --milestone "<title>" ...
 Whose issue it is doesn't matter here: setting a milestone is triage, which the `github-issues`
 skill allows on anyone's issue.
 
-## Nudging about a due date
+## Suggesting due dates
 
-Suggest a due-date change and let the user make it; don't edit the milestone yourself. A date being
-in the past is not by itself worth mentioning — most are soft. What is worth mentioning:
+**Never change a due date without the user's permission.** Suggest every change a repository needs
+in one list — milestone, current date, suggested date, why — and ask once.
 
-- **A milestone really is urgent** and its date doesn't show it: a hard deadline mentioned in an
-  issue or in conversation, Critical issues accumulating ahead of a release, an upstream contact
-  that has to happen soon. Say which milestone, what date, and what the evidence was.
-- **A hard deadline is at risk** — close or already passed, with issues still open.
-- **An urgency date has outlived the urgency** — a bucket still carrying a deadline that has passed
-  and no longer matters. Suggest removing it.
+Do this when the work is about milestones: planning, releasing, or choosing what to work on next.
+Don't raise it when you are only putting an issue on one.
+
+A date in the past doesn't say what to work on next, so suggest a new one:
+
+- **`Critical` and `Upstream`** — today. If nothing on it is open, a later day instead.
+- **Releases** — the next release moves to the next business day. Keep later ones in version order
+  and spaced out after it: moving them all to the same day loses the order, which is most of what
+  the dates say. Do the same for releases that aren't past but are due out of version order or
+  within a few days of each other: v1.0 on the 16th and v2.0 on the 17th means v1.0 is the current
+  work and v2.0 should be pushed back. Take the gap from the repository's past releases, or a few
+  weeks if it has none.
+- **A release that is already out** — not a new date. Suggest closing the milestone and moving its
+  open issues to the next one. Check before suggesting a date for any release:
+
+  ```bash
+  gh release list --repo <owner>/<repo> --limit 20
+  ```
+
+- **Named for a date** (`2026dec10`) — moving it would contradict its name. Suggest closing it if
+  nothing is open; otherwise ask whether the deadline still stands.
+- **Anything else** (`Add tests and cleanup`) — ask whether it still needs a date.
+
+These are defaults: suggest a better day if something you already know points to one. If an issue or
+the user has said a deadline is hard, say it is at risk rather than suggesting a new date.
 
 This is about due dates only. Anything else that looks wrong with a milestone, raise as you would
 anywhere else.
+
+## Writing a due date
+
+When the user asks for a milestone with a due date, or asks for or agrees to a new date on one, send
+`due_on` as **noon UTC** on that day and read it back. GitHub keeps only the date, and a
+midnight-UTC timestamp can land on the day before: `2027-01-06T00:00:00Z` was stored as
+`2027-01-05T00:00:00Z`, while `2027-01-06T12:00:00Z` was stored as `2027-01-06T00:00:00Z`, the
+intended date. GitHub appears to cut the timestamp down to a date in a time zone west of UTC
+(probably US Pacific), where midnight UTC is still the previous evening. Noon UTC is the same
+calendar day everywhere from UTC-12 to UTC+11, so don't change it back to midnight or to a local
+time.
+
+```bash
+gh api repos/<owner>/<repo>/milestones -f title="<title>" -f due_on="<YYYY-MM-DD>T12:00:00Z" \
+  --jq '"\(.number) \(.title) \(.due_on[:10])"'
+gh api -X PATCH repos/<owner>/<repo>/milestones/<N> -f due_on="<YYYY-MM-DD>T12:00:00Z" --jq '.due_on[:10]'
+```
+
+Check only the date part of the returned `due_on` (`.due_on[:10]` in jq) against the date asked
+for; don't read anything into the time of day it comes back with. If the date is wrong, don't
+retry with another time of day: stop and tell the user what you sent and what GitHub returned.
+
+To remove a due date, send JSON `null` with `-F`, not an empty string with `-f`. The read-back
+should be `null`.
+
+```bash
+gh api -X PATCH repos/<owner>/<repo>/milestones/<N> -F due_on=null --jq .due_on
+```
