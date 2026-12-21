@@ -69,13 +69,8 @@ git for-each-ref --format='%(refname:short) %(upstream:short)' refs/heads |
 ```
 
 A branch named as the target with no PR (`gh pr view` answers `no pull requests found`) has no
-`headRefName`, so `<local branch>` is the branch named. If no local branch has that name, look for
-it on the remotes once the fetch below has run. One match is the `<head ref>` that step 1 tracks.
-With none, stop: there is no such branch. With more than one, ask which.
-
-```bash
-git for-each-ref --format='%(refname:short)' 'refs/remotes/*/<branch>'
-```
+`headRefName`, so `<local branch>` is the branch named. If no local branch has that name, it is
+looked for on the remotes after the fetch below.
 
 Switch in place, not into a new worktree: the work that follows happens in this checkout, and a
 branch another worktree holds can't be checked out here. First check that leaving the current
@@ -98,6 +93,16 @@ deleted on GitHub would vouch for commits that are now only on this computer. On
 the branch you are leaving was probably pushed to `origin` while `<remote>` is `upstream`, so
 fetching `<remote>` alone leaves exactly the stale ref that matters. If a remote can't be fetched,
 say which: its refs can't be trusted for this check.
+
+**A branch with no PR that isn't local** is looked for on the remotes now, after the fetch. The
+command exits 0 whether or not anything matches, so read its output, not its status. One match is
+the `<head ref>` that step 1 tracks. With more than one, ask which. With none, stop: there is no
+such branch. Say that the fetch was the only thing that ran, and name any remote branch with a
+similar name, since a typo is the likeliest cause.
+
+```bash
+git for-each-ref --format='%(refname:short)' 'refs/remotes/*/<branch>'
+```
 
 If any check fails, **stop the run** and say which one. Don't fall back to orienting the current
 branch instead: the user asked about the target.
