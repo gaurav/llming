@@ -30,7 +30,8 @@ gh pr checks <number> --repo <base repo>   # CI on the head now, before step 4's
 ```
 
 **The base repo** (`<base repo>`, as `owner/name`) is the parent the `gh repo view` line prints on a
-fork checkout, and this repo when it prints nothing. Pass `--repo <base repo>` to every `gh pr`
+fork checkout, and this repo when it exits 0 and prints nothing. If it fails, stop: that is an
+error, not an answer. Pass `--repo <base repo>` to every `gh pr`
 call in this skill: without it, `gh` answers for the clone's default repo, which on a fork checkout
 is the fork, and either fails or returns a different PR with the same number. `gh api` has no
 `--repo`, so the GraphQL query in step 5 takes its owner and repo from `<base repo>` too.
@@ -119,9 +120,12 @@ candidate is `ahead` of `<head ref>` by any commits, and isn't named `headRefNam
 `<headRepositoryOwner.login>-<headRefName>` or `<headRepositoryOwner.login>/<headRefName>`, ask
 whether it is the PR's branch under another name or a separate branch on top of it. Leave it out if
 it is separate. Ask this about the current branch too, even when no target was given: if it turns
-out to be separate, the PR found is its parent's, and it has no PR of its own.
+out to be separate, the PR found is its parent's, and it has no PR of its own. If its commits are
+also on no remote (the check below), say so in the same question: a separate branch then has to be
+pushed before the run can leave it.
 
-If the current branch is the PR's by either test, it is the target, and there is nothing to switch.
+If the current branch is the PR's by either test, and the question above didn't rule it out, it is
+the target, and there is nothing to switch.
 Otherwise take the branch with the skill's own name, then one that tracks the head. If several track
 it, ask which. If there is none, step 1 creates one under the skill's own name.
 
