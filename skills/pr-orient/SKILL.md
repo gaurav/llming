@@ -60,7 +60,7 @@ otherwise `<local branch>`, chosen by the naming rules in *Switching to the targ
 switch checks). If there is no local branch, nothing is left over on this computer: say so.
 
 ```bash
-git fetch --prune <remote>
+git fetch --prune --all                       # every remote: see "only on this computer"
 git cat-file -e '<headRefOid>^{commit}' || git fetch <remote> refs/pull/<number>/head
 git merge-base <headRefOid> <branch>                                      # note it as <fork>
 git log --oneline --no-merges <fork>..<branch> --not <remote>/<base>      # what the PR never had
@@ -88,7 +88,9 @@ git stash list | grep -F -e "WIP on <branch>:" -e "On <branch>:"
 The `grep` lists this checkout too when it holds `<branch>`. If another worktree has it, run
 `git -C <that directory> status --porcelain` there as well. Changes
 there or here are leftover work: report them rather than stopping on them. Report stash entries
-naming the branch, but don't apply them.
+naming the branch, but don't apply them. To judge what each holds, read it: `git diff` for
+uncommitted changes, `git stash show -p --include-untracked <stash>` for a stash (without
+`--include-untracked`, a stash of only new files looks empty).
 
 Start the report with when the PR merged and its merge commit (`mergedAt`, `mergeCommit`). Then
 the commits:
@@ -108,15 +110,19 @@ Then the leftovers as a whole: those commits, and the uncommitted changes and st
   dropped, and that is the user's call. If any is worth one, recommend a new branch from
   `<remote>/<base>` with a proposed name, and `/pr-update` to open it as a draft:
   `git switch -c <new branch> <remote>/<base>` carries uncommitted changes across unless they
-  conflict, then `git cherry-pick` the commits oldest first and `git stash apply` a stash there.
+  conflict, then `git cherry-pick` the commits oldest first and `git stash apply` a stash there. A
+  stash was made on top of `<branch>`, so it can conflict on the new base: stop and ask if it does.
 - **Discarding is never yours to do.** Name the command for what the user might drop
   (`git restore`, `git stash drop`) and leave it to them.
-- **Say which leftovers exist only on this computer:** uncommitted changes and stashes, and the
-  commits still needed that `git log --oneline <fork>..<branch> --not --remotes` lists. A commit
-  whose change is already on `<base>` loses nothing if deleted, so don't make it sound precious.
+- **Say which leftovers exist only on this computer:** uncommitted changes and stashes, and, when
+  the tree differs, the commits that `git log --oneline <fork>..<branch> --not --remotes` lists.
+  When the tree matches, that command can still list commits, but their changes are on `<base>`
+  and deleting them loses nothing, so don't make them sound precious.
 - **Offer `git branch -D <branch>` once nothing on it is still needed:** now if nothing was left
-  over, or after the leftovers are carried over or dropped. Switch off it first if it is checked
-  out. It needs `-D` because the branch's own commits aren't on `<base>`, only their changes.
+  over, or after the leftovers are carried over or dropped. Switch off it first if it is checked out
+  (to `<base>`, say), and only once its uncommitted changes are dealt with, since `git switch` would
+  carry them along. It needs `-D` because the branch's own commits aren't on `<base>`, only their
+  changes.
 
 Ask before doing any of it.
 
