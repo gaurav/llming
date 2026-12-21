@@ -24,7 +24,7 @@ git status --porcelain
 git worktree list
 git remote -v
 gh repo view --json parent -q '.parent | if . then .owner.login + "/" + .name else empty end'
-gh pr view <target> --repo <base repo> --json number,url,state,isDraft,author,baseRefName,headRefName,headRepository,headRepositoryOwner,isCrossRepository,maintainerCanModify,mergeable,mergeStateStatus,reviewDecision,closingIssuesReferences
+gh pr view <target> --repo <base repo> --json number,url,state,isDraft,author,baseRefName,headRefName,headRefOid,mergedAt,mergeCommit,headRepository,headRepositoryOwner,isCrossRepository,maintainerCanModify,mergeable,mergeStateStatus,reviewDecision,closingIssuesReferences
 gh api user --jq .login
 gh pr checks <number> --repo <base repo>   # CI on the head now, before step 4's push replaces it
 ```
@@ -46,9 +46,48 @@ Stop and ask, saying which of these you found, when:
 
 - **The tree has changes you didn't make.** A merge on top of someone's uncommitted work mixes the
   two. Don't stash it.
-- **The PR is closed or merged.** `gh pr view` happily returns a merged PR for its old branch, and
-  pushing a merge into it adds commits nothing will ever merge.
+- **The PR was closed without merging.** Whether to reopen it is the user's call. (A merged PR
+  doesn't stop here: see below.)
 - **You are on the default branch,** with no PR and no target named. There is nothing to merge in.
+
+**A merged PR: is anything left over?** `gh pr view` happily returns a merged PR for its old
+branch, and pushing a merge into it adds commits nothing will ever merge. Picking that branch up
+usually means finishing work that was still local, so the question is whether any of it never
+reached `<base>`. Answer that and end the run: don't switch, merge or push. The branch to examine
+is the current branch if it is the target, and otherwise `<local branch>`, found as in *Switching
+to the target* below. If there is no local branch, nothing is left over on this computer: say so.
+
+```bash
+git fetch --prune <remote>
+git cat-file -e <headRefOid>^{commit} || git fetch <remote> refs/pull/<number>/head
+git merge-base <headRefOid> <branch>                                      # note it as <fork>
+git log --oneline --no-merges <fork>..<branch> --not <remote>/<base>      # what the PR never had
+git merge-tree --write-tree --name-only --merge-base=<fork> <remote>/<base> <branch>
+git rev-parse <remote>/<base>^{tree}
+```
+
+The second line fetches the PR's last head if it isn't here: GitHub keeps it under
+`refs/pull/<number>/head` after the branch is deleted. `merge-tree` replays what the branch did
+since `<fork>` onto `<base>` without touching anything, and **its tree decides, not the commit
+list.** A squash merge rewrites every commit, and a change can reach `<base>` by another PR, so
+commits can be listed whose changes are already there. `<fork>` is the merge base, not
+`headRefOid` itself, because if the PR got commits from elsewhere after this branch's last push, a
+replay from the head would count those as changes to undo. (`--merge-base` needs git 2.40.)
+
+- **The tree's id (merge-tree's first line) equals `<base>`'s tree:** nothing is left over, even if
+  the `git log` listed commits. Report when and how the PR merged (`mergedAt`, `mergeCommit`), and
+  offer `git branch -D <branch>`, after switching off it if it is checked out. It needs `-D`
+  because git doesn't count a squash-merged branch as merged. Don't delete it yourself.
+- **It differs:** there is leftover work, and `git diff --stat <remote>/<base> <tree>` is what a
+  new PR would contain. Report that, the commits, and any conflicts (merge-tree exits 1 and lists
+  the conflicted files after the tree id). Recommend a new branch from `<remote>/<base>` carrying
+  those commits (`git switch -c <new branch> <remote>/<base>`, then `git cherry-pick` them oldest
+  first), and `/pr-update` to open it as a draft. Ask before doing any of it.
+
+Uncommitted changes on a merged PR's branch are leftover work too. List them with the rest rather
+than stopping on them: `git switch -c` carries them to a new branch unless they conflict. If
+`<remote>/<base>` is gone, because the PR was stacked on another that has since merged, compare
+against the default branch instead.
 
 **Switching to the target.** A target that isn't the current branch means "work on that one next",
 so switch this checkout to the PR's head in step 1 rather than stopping. The current branch already
