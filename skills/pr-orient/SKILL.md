@@ -64,9 +64,13 @@ one. If more than one does, ask which. Otherwise it is `headRefName` for a PR wi
 fast-forward it onto the fork's commits.
 
 ```bash
+git rev-parse --abbrev-ref @{u}                        # is the current branch already the target?
 git for-each-ref --format='%(refname:short) %(upstream:short)' refs/heads |
   awk '$2 == "<head ref>" {print $1}'                  # local branches tracking the PR's head
 ```
+
+The first line fails with `no upstream configured` on a branch that tracks nothing, which only
+means its upstream can't make it the target.
 
 A branch named as the target with no PR (`gh pr view` answers `no pull requests found`) has no
 `headRefName`, so `<local branch>` is the branch named. If no local branch has that name, it is
