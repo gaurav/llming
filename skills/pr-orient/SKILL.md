@@ -197,7 +197,9 @@ divergence. Otherwise run `git switch --no-overwrite-ignore -c <local branch> --
 Without that flag, a gitignored file here that the target branch tracks is replaced with no warning,
 and `git status --porcelain` never listed it. If git refuses because of one, stop and name the file:
 it may be the only copy. Note the branch you left
-(`git branch --show-current` just before the switch) as `<from>`.
+(`git branch --show-current` just before the switch) as `<from>`. On a detached HEAD that prints
+nothing: use `<start>` as `<from>`, and `git switch --detach <start>` wherever `git switch <from>`
+appears below.
 
 **Every stop after the switch says so.** Whatever stops the run from here on, in this step or a
 later one, begin by naming `<from>` and the branch now checked out, and offer `git switch <from>` to
