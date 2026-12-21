@@ -192,8 +192,11 @@ leaving, so step 4's lockfile check also covers the difference between the two b
 
 **Switch now, if step 0 decided to,** after the fetch so `<head ref>` exists. If `<local branch>`
 exists (`git show-ref --verify --quiet refs/heads/<local branch>`), run
-`git switch <local branch>`, and the checks below catch it up or stop on divergence. Otherwise run
-`git switch -c <local branch> --track <head ref>`. Note the branch you left
+`git switch --no-overwrite-ignore <local branch>`, and the checks below catch it up or stop on
+divergence. Otherwise run `git switch --no-overwrite-ignore -c <local branch> --track <head ref>`.
+Without that flag, a gitignored file here that the target branch tracks is replaced with no warning,
+and `git status --porcelain` never listed it. If git refuses because of one, stop and name the file:
+it may be the only copy. Note the branch you left
 (`git branch --show-current` just before the switch) as `<from>`.
 
 **Every stop after the switch says so.** Whatever stops the run from here on, in this step or a
@@ -213,8 +216,8 @@ git rev-list --left-right --count HEAD...<head ref>    # prints "<ours> <theirs>
 
 - `0 0`: in sync.
 - Only `<theirs>`: someone pushed (a reviewer, Copilot, another machine). Fast-forward with
-  `git merge --ff-only <head ref>` before merging the base, so the merge is built on what GitHub
-  has.
+  `git merge --ff-only --no-overwrite-ignore <head ref>` before merging the base, so the merge is
+  built on what GitHub has. A refusal over an ignored file is a stop, as for the switch.
 - Only `<ours>`: local commits not yet pushed. Fine, because step 4's push carries them, but list
   them in the report so the user knows they're going up.
 - Both: diverged. Stop and ask: reconciling two histories is the user's decision, not a setup
@@ -266,6 +269,18 @@ subject):
 ```bash
 git log --first-parent --format='%h %s' HEAD..<remote>/<base> -- <conflicted files>
 ```
+
+**Check that the merge won't replace an ignored file.** `git merge` honours `--no-overwrite-ignore`
+only when it fast-forwards. A real merge overwrites a gitignored file that the base now tracks,
+without a warning, so look first:
+
+```bash
+comm -12 <(git diff --name-only --no-renames --diff-filter=A HEAD <remote>/<base> | sort) \
+         <(git ls-files --others --ignored --exclude-standard | sort)
+```
+
+It prints nothing when the merge is safe. If it names a file, stop and list it, so the user can move
+it away first.
 
 Merge with a message naming the PRs that actually caused the conflicts (at most three, so it fits
 on one line), in this form:
