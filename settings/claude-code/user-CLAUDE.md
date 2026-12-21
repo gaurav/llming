@@ -13,9 +13,16 @@ it ready, so never run `gh pr ready`.
 
 Work in the checkout you were started in, switching branches there as needed, even while I have a
 dev server running from it: a server that misbehaves for a minute is less trouble than a second
-checkout. I may be editing in that checkout too, so run `git status` before you switch: if it shows
-changes you didn't make, stop and ask rather than stash them, discard them or carry them onto
-another branch. Use a `git worktree` instead when a repo's own `CLAUDE.md` or `AGENTS.md` asks for
+checkout. I may be editing in that checkout too, so run `git status` before anything that rewrites
+its files (a switch, pull, merge, rebase or reset). If it shows changes you didn't make, stop and
+ask rather than stash them, discard them or carry them onto another branch. A pull or rebase stashes
+them without asking, because I have `rebase.autoStash` on, and can leave conflict markers in them
+and still exit 0. Commit your own changes to the branch they belong to first, or ask if they aren't
+ready: they would follow you to the next one. `git status` doesn't list ignored files, and a plain
+switch silently overwrites one that the other branch tracks, so use
+`git switch --no-overwrite-ignore`, and stop and ask if it refuses.
+
+Use a `git worktree` instead when a repo's own `CLAUDE.md` or `AGENTS.md` asks for
 one, when another agent may be working in the same checkout (you were started as a background or
 scheduled agent, or I've said one is running), or for a big, radical change you want kept apart.
 
