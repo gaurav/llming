@@ -24,6 +24,8 @@ isn't recoverable from the skill itself.
   computers, and keeps secrets out of both commits and copies.
 - **pr-orient** — the start-of-session counterpart to `wrap`: merges the base in so the PR is
   mergeable again, pushes that, and ends with a code review and a ranked list of what to do next.
+  On a PR that has already merged, it says instead whether the branch holds anything that never
+  made it in.
 
 ## copilot-review
 
@@ -371,6 +373,14 @@ name would land on, and fast-forward, the local `main`. It switches in place rat
 worktree, although in this repo that makes the PR's skills live while I'm on it. The next step is
 working on the PR here, and a worktree would hold its branch, so the first `git switch` here would
 fail.
+
+A PR that has already merged doesn't stop the run either, because picking up its branch usually
+means finishing work that never made it in. The skill works out whether anything on the branch is
+missing from the base. If something is, it recommends carrying it to a new branch and a draft PR;
+if nothing is, it says so and offers to delete the branch. "Missing" is decided by replaying the
+branch onto the base with `git merge-tree` and comparing trees, not by listing commits. A squash
+merge rewrites every commit, and a change can land through another PR, so a commit list would
+report leftovers that aren't, and a new PR is only worth opening when one is necessary.
 
 Four details that are easy to get wrong by hand, and so are spelled out:
 
