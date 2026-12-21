@@ -100,7 +100,9 @@ and that skill's symlink dangles: the skill drops out of the listing without an 
 back when the branch does. That is handy for trying a skill before it merges, and it is a trap for
 anything that measures whether a skill fires — a session run while the skill was absent looks
 exactly like one where it failed to trigger. Leave this checkout on the branch you want live, and
-do unrelated branch work in a `git worktree`.
+do unrelated branch work in a `git worktree`. A PR you are about to work on belongs here instead,
+which is how `/pr-orient` switches to one: a worktree holds its branch, so this checkout can't
+switch to that branch until `git worktree remove` frees it.
 
 One symlink per skill, because discovery is one level deep: the loader globs
 `~/.claude/skills/*/SKILL.md`, so a directory grouping several skills together is not found and

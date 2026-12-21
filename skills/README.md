@@ -363,6 +363,19 @@ GitHub, so pushing the merge is the point and needs no further permission. A for
 happens; a rejected push stops and asks with a recommendation. A branch with no PR gets the merge
 locally and no push, because nothing yet says it's meant to be on GitHub.
 
+Naming a PR you aren't on means "work on that next", so the skill switches to it rather than
+stopping to ask. It refuses only when switching could strand work on this computer (commits on no
+remote), carry work across (a dirty tree, an operation in progress) or destroy it (a gitignored file
+that the PR's branch tracks, which git overwrites without a word). A fork's PR is
+checked out as `<owner>-<branch>`, because a fork's head is often called `main` and under its own
+name would land on, and fast-forward, the local `main`. A local branch that tracks the PR's head
+under another name is reused, but only after asking if it has commits of its own: a branch stacked
+on the PR's with `git checkout -b child origin/parent` has the same upstream, and orienting on the
+parent would push the child's commits into the parent's PR. It switches in place rather than adding
+a worktree, although in this repo that makes the PR's skills live while I'm on it. The next step is
+working on the PR here, and a worktree would hold its branch, so the first `git switch` here would
+fail.
+
 Four details that are easy to get wrong by hand, and so are spelled out:
 
 - **It merges the PR's base, not `main`.** A stacked PR merging `main` drags in everything the PR

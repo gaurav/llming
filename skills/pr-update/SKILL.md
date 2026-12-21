@@ -69,7 +69,13 @@ The base branch then stands in for `<baseRefName>` in every command below. The f
 diverged-head checks apply either way.
 
 **If the PR was passed explicitly, check the checkout matches it**: compare
-`git branch --show-current` with `headRefName`. Step 2 commits the working tree and pushes to the
+`git branch --show-current` with `headRefName`. A PR from a fork also matches on a branch named
+`<headRepositoryOwner.login>-<headRefName>`, as `/pr-orient` names it, or
+`<headRepositoryOwner.login>/<headRefName>`, as `gh pr checkout` does when the head has the default
+branch's name, as long as it tracks the PR's head: `git config branch.<current>.merge` prints
+`refs/heads/<headRefName>`, and `git config branch.<current>.remote` is the fork, by name or URL.
+Tracking it under any other name isn't enough, because a branch stacked on the PR's, made with
+`git checkout -b child origin/parent`, does too. Step 2 commits the working tree and pushes to the
 head branch, so a mismatch sweeps unrelated local work into someone else's branch. On a mismatch,
 stop and ask: switching branches is the user's call.
 
