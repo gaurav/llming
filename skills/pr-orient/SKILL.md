@@ -44,8 +44,9 @@ all, which here are answers, not errors.
 
 Stop and ask, saying which of these you found, when:
 
-- **The tree has changes you didn't make.** A merge on top of someone's uncommitted work mixes the
-  two. Don't stash it.
+- **The tree has changes you didn't make,** unless the PR has merged (below), when they are
+  leftover work to report. A merge on top of someone's uncommitted work mixes the two. Don't stash
+  it.
 - **The PR was closed without merging.** Whether to reopen it is the user's call. (A merged PR
   doesn't stop here: see below.)
 - **You are on the default branch,** with no PR and no target named. There is nothing to merge in.
@@ -53,17 +54,18 @@ Stop and ask, saying which of these you found, when:
 **A merged PR: is anything left over?** `gh pr view` happily returns a merged PR for its old
 branch, and pushing a merge into it adds commits nothing will ever merge. Picking that branch up
 usually means finishing work that was still local, so the question is whether any of it never
-reached `<base>`. Answer that and end the run: don't switch, merge or push. The branch to examine
-is the current branch if it is the target, and otherwise `<local branch>`, found as in *Switching
-to the target* below. If there is no local branch, nothing is left over on this computer: say so.
+reached `<base>`. Answer that and end the run: don't switch, merge or push, and skip
+`gh pr checks`. The branch to examine, `<branch>`, is the current branch if it is the target, and
+otherwise `<local branch>`, chosen by the naming rules in *Switching to the target* below (not its
+switch checks). If there is no local branch, nothing is left over on this computer: say so.
 
 ```bash
 git fetch --prune <remote>
-git cat-file -e <headRefOid>^{commit} || git fetch <remote> refs/pull/<number>/head
+git cat-file -e '<headRefOid>^{commit}' || git fetch <remote> refs/pull/<number>/head
 git merge-base <headRefOid> <branch>                                      # note it as <fork>
 git log --oneline --no-merges <fork>..<branch> --not <remote>/<base>      # what the PR never had
 git merge-tree --write-tree --name-only --merge-base=<fork> <remote>/<base> <branch>
-git rev-parse <remote>/<base>^{tree}
+git rev-parse '<remote>/<base>^{tree}'
 ```
 
 The second line fetches the PR's last head if it isn't here: GitHub keeps it under
@@ -74,19 +76,43 @@ commits can be listed whose changes are already there. `<fork>` is the merge bas
 `headRefOid` itself, because if the PR got commits from elsewhere after this branch's last push, a
 replay from the head would count those as changes to undo. (`--merge-base` needs git 2.40.)
 
-- **The tree's id (merge-tree's first line) equals `<base>`'s tree:** nothing is left over, even if
-  the `git log` listed commits. Report when and how the PR merged (`mergedAt`, `mergeCommit`), and
-  offer `git branch -D <branch>`, after switching off it if it is checked out. It needs `-D`
-  because git doesn't count a squash-merged branch as merged. Don't delete it yourself.
+Leftover work isn't only commits. Look for it outside the branch's history too:
+
+```bash
+git status --porcelain                              # if <branch> is checked out here
+git worktree list --porcelain | grep -x -B2 "branch refs/heads/<branch>"   # or elsewhere
+git stash list | grep -F "<branch>"
+```
+
+The `grep` lists this checkout too when it holds `<branch>`. If another worktree has it, run
+`git -C <that directory> status --porcelain` there as well. Changes
+there or here are leftover work: report them rather than stopping on them. Report stash entries
+naming the branch, but don't apply them.
+
+Either way, start the report with when the PR merged and its merge commit (`mergedAt`,
+`mergeCommit`).
+
+- **The tree's id (merge-tree's first line) equals `<base>`'s tree:** no commit is left over, even
+  if the `git log` listed some. Say why, so the verdict can be trusted:
+  `git cherry -v <remote>/<base> <branch> <fork>` marks with `-` each commit whose patch is already
+  on `<base>`. It misses a change split or combined differently there, which the tree comparison
+  still catches. Offer `git branch -D <branch>`, after switching off it if it is checked out. It
+  needs `-D` because the branch's own commits aren't on `<base>`, only their changes. Don't delete
+  it yourself, and not at all while the checks above found uncommitted changes or stashes.
 - **It differs:** there is leftover work, and `git diff --stat <remote>/<base> <tree>` is what a
   new PR would contain. Report that, the commits, and any conflicts (merge-tree exits 1 and lists
-  the conflicted files after the tree id). Recommend a new branch from `<remote>/<base>` carrying
-  those commits (`git switch -c <new branch> <remote>/<base>`, then `git cherry-pick` them oldest
-  first), and `/pr-update` to open it as a draft. Ask before doing any of it.
+  the conflicted files after the tree id). Say whether it looks worth a PR: a scratch note or a
+  debugging change may be better dropped, and that is the user's call. If it is worth one,
+  recommend a new branch from `<remote>/<base>` carrying it (`git switch -c <new branch>
+  <remote>/<base>`, then `git cherry-pick` the commits oldest first), with a proposed name, and
+  `/pr-update` to open it as a draft. Once the commits are on the new branch, `<branch>` can go
+  with `git branch -D`. Ask before doing any of it.
 
-Uncommitted changes on a merged PR's branch are leftover work too. List them with the rest rather
-than stopping on them: `git switch -c` carries them to a new branch unless they conflict. If
-`<remote>/<base>` is gone, because the PR was stacked on another that has since merged, compare
+**Say which leftovers exist only on this computer.** `git log --oneline <fork>..<branch> --not
+--remotes` lists commits on no remote, and uncommitted changes and stashes never are on one. Those
+are the ones lost if the branch is deleted, or this computer is.
+
+If `<remote>/<base>` is gone, because the PR was stacked on another that has since merged, compare
 against the default branch instead.
 
 **Switching to the target.** A target that isn't the current branch means "work on that one next",
