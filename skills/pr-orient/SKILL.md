@@ -100,9 +100,11 @@ say which: its refs can't be trusted for this check.
 
 **A branch with no PR that isn't local** is looked for on the remotes now, after the fetch. The
 command exits 0 whether or not anything matches, so read its output, not its status. One match is
-the `<head ref>` that step 1 tracks. With more than one, ask which. With none, stop: there is no
-such branch. Say that the fetch was the only thing that ran, and name any remote branch with a
-similar name, since a typo is the likeliest cause.
+the `<head ref>` that step 1 tracks. Run the tracking-branch lookup above again with it: a local
+branch that already tracks it under another name is `<local branch>`, as for a PR. With more than
+one match, ask which. With none, stop: there is no such branch. Say that the fetch was the only
+thing that changed anything, and name any remote branch with a similar name, since a typo is the
+likeliest cause.
 
 ```bash
 git for-each-ref --format='%(refname:short)' 'refs/remotes/*/<branch>'
