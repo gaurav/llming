@@ -74,14 +74,15 @@ since `<fork>` onto `<base>` without touching anything, and **its tree decides, 
 list.** A squash merge rewrites every commit, and a change can reach `<base>` by another PR, so
 commits can be listed whose changes are already there. `<fork>` is the merge base, not
 `headRefOid` itself, because if the PR got commits from elsewhere after this branch's last push, a
-replay from the head would count those as changes to undo. (`--merge-base` needs git 2.40.)
+replay from the head would count those as changes to undo. (`--merge-base` needs git 2.40.) Write
+`<fork>` down and substitute it literally, as with `<start>` in step 1.
 
 Leftover work isn't only commits. Look for it outside the branch's history too:
 
 ```bash
 git status --porcelain                              # if <branch> is checked out here
 git worktree list --porcelain | grep -x -B2 "branch refs/heads/<branch>"   # or elsewhere
-git stash list | grep -F "<branch>"
+git stash list | grep -F -e "WIP on <branch>:" -e "On <branch>:"
 ```
 
 The `grep` lists this checkout too when it holds `<branch>`. If another worktree has it, run
@@ -89,28 +90,35 @@ The `grep` lists this checkout too when it holds `<branch>`. If another worktree
 there or here are leftover work: report them rather than stopping on them. Report stash entries
 naming the branch, but don't apply them.
 
-Either way, start the report with when the PR merged and its merge commit (`mergedAt`,
-`mergeCommit`).
+Start the report with when the PR merged and its merge commit (`mergedAt`, `mergeCommit`). Then
+the commits:
 
 - **The tree's id (merge-tree's first line) equals `<base>`'s tree:** no commit is left over, even
   if the `git log` listed some. Say why, so the verdict can be trusted:
   `git cherry -v <remote>/<base> <branch> <fork>` marks with `-` each commit whose patch is already
   on `<base>`. It misses a change split or combined differently there, which the tree comparison
-  still catches. Offer `git branch -D <branch>`, after switching off it if it is checked out. It
-  needs `-D` because the branch's own commits aren't on `<base>`, only their changes. Don't delete
-  it yourself, and not at all while the checks above found uncommitted changes or stashes.
-- **It differs:** there is leftover work, and `git diff --stat <remote>/<base> <tree>` is what a
-  new PR would contain. Report that, the commits, and any conflicts (merge-tree exits 1 and lists
-  the conflicted files after the tree id). Say whether it looks worth a PR: a scratch note or a
-  debugging change may be better dropped, and that is the user's call. If it is worth one,
-  recommend a new branch from `<remote>/<base>` carrying it (`git switch -c <new branch>
-  <remote>/<base>`, then `git cherry-pick` the commits oldest first), with a proposed name, and
-  `/pr-update` to open it as a draft. Once the commits are on the new branch, `<branch>` can go
-  with `git branch -D`. Ask before doing any of it.
+  still catches.
+- **It differs:** those commits are leftover work, and `git diff --stat <remote>/<base> <tree>` is
+  what a new PR would contain. Report that and any conflicts (merge-tree exits 1 and lists the
+  conflicted files after the tree id).
 
-**Say which leftovers exist only on this computer.** `git log --oneline <fork>..<branch> --not
---remotes` lists commits on no remote, and uncommitted changes and stashes never are on one. Those
-are the ones lost if the branch is deleted, or this computer is.
+Then the leftovers as a whole: those commits, and the uncommitted changes and stashes found above.
+
+- **Say whether each looks worth a PR.** A scratch note or a debugging change may be better
+  dropped, and that is the user's call. If any is worth one, recommend a new branch from
+  `<remote>/<base>` with a proposed name, and `/pr-update` to open it as a draft:
+  `git switch -c <new branch> <remote>/<base>` carries uncommitted changes across unless they
+  conflict, then `git cherry-pick` the commits oldest first and `git stash apply` a stash there.
+- **Discarding is never yours to do.** Name the command for what the user might drop
+  (`git restore`, `git stash drop`) and leave it to them.
+- **Say which leftovers exist only on this computer:** uncommitted changes and stashes, and the
+  commits still needed that `git log --oneline <fork>..<branch> --not --remotes` lists. A commit
+  whose change is already on `<base>` loses nothing if deleted, so don't make it sound precious.
+- **Offer `git branch -D <branch>` once nothing on it is still needed:** now if nothing was left
+  over, or after the leftovers are carried over or dropped. Switch off it first if it is checked
+  out. It needs `-D` because the branch's own commits aren't on `<base>`, only their changes.
+
+Ask before doing any of it.
 
 If `<remote>/<base>` is gone, because the PR was stacked on another that has since merged, compare
 against the default branch instead.
