@@ -51,30 +51,57 @@ Stop and ask, saying which of these you found, when:
 - **You are on the default branch,** with no PR and no target named. There is nothing to merge in.
 
 **Switching to the target.** A target that isn't the current branch means "work on that one next",
-so switch this checkout to the PR's head in step 1 rather than stopping. The current branch already
-is the target when no target was given, when the target names it, or when its upstream
-(`git rev-parse --abbrev-ref @{u}`) is the PR's `<head ref>`, defined below. Don't compare names
-alone: `gh pr checkout` and some worktree setups track a PR's head under another local name, and
-a name check would switch away from that branch and make a second one.
-
-The branch to switch to, `<local branch>`, is one that already tracks `<head ref>`, if there is
-one. If more than one does, ask which. Otherwise it is `headRefName` for a PR within one repo, and
-`<headRepositoryOwner.login>-<headRefName>` for a PR from a fork (`isCrossRepository`). A fork's
-`headRefName` is often `main`, and under its own name step 1 would switch to your local `main` and
-fast-forward it onto the fork's commits.
+so switch this checkout to the PR's head in step 1 rather than stopping. Fetch first, target or not,
+since everything below reads the remote-tracking refs:
 
 ```bash
-git rev-parse --abbrev-ref @{u}                        # is the current branch already the target?
-git for-each-ref --format='%(refname:short) %(upstream:short)' refs/heads |
-  awk '$2 == "<head ref>" {print $1}'                  # local branches tracking the PR's head
+git fetch --prune --all
 ```
 
-The first line fails with `no upstream configured` on a branch that tracks nothing, which only
-means its upstream can't make it the target.
+It has to cover every remote. On a fork checkout the branch you are leaving was probably pushed to
+`origin` while `<remote>` (defined below) is `upstream`, and a stale ref for a branch already
+deleted on GitHub would vouch for commits that are now only on this computer. If a remote can't be
+fetched, say which: its refs can't be trusted for the checks below.
 
-A branch named as the target with no PR (`gh pr view` answers `no pull requests found`) has no
-`headRefName`, so `<local branch>` is the branch named. If no local branch has that name, it is
-looked for on the remotes after the fetch below.
+Then find `<local branch>`, the PR's branch in this clone. A local branch is the PR's when either:
+
+- **It has the name this skill would give it:** `headRefName` for a PR within one repo, whatever its
+  upstream, or `<headRepositoryOwner.login>-<headRefName>` for a PR from a fork
+  (`isCrossRepository`). Within one repo the upstream proves nothing: `git checkout -b feat
+  origin/main` leaves the PR's own branch tracking `origin/main`. A fork's `headRefName` is often
+  `main`, and under its own name step 1 would switch to your local `main` and fast-forward it onto
+  the fork's commits.
+- **It tracks the PR's head under another name,** as `gh pr checkout` and some worktree setups leave
+  it. List the candidates (for a fork with no remote here yet, add one first, asking as below):
+
+  ```bash
+  git config --get-regexp '^branch\..*\.merge$' |
+    awk '$2 == "refs/heads/<headRefName>" || $2 == "refs/pull/<number>/head" {print $1}' |
+    while read -r k; do
+      b=${k#branch.}; b=${b%.merge}
+      echo "$b remote=$(git config "branch.$b.remote") ahead=$(git rev-list --count "<head ref>..refs/heads/$b")"
+    done
+  ```
+
+  A `refs/heads/` candidate counts only if its remote is the head repo, by remote name or by URL.
+  This reads the config rather than `@{u}` because `gh pr checkout` records a fork that has no
+  remote here by its URL, and `@{u}` then fails although the branch does track the PR.
+
+**A branch stacked on the PR's looks the same.** `git checkout -b child origin/parent` leaves
+`child` tracking `parent`, and step 4 would push `child`'s commits into `parent`'s PR. So when a
+candidate is `ahead` of `<head ref>` by any commits, and isn't named `headRefName`,
+`<headRepositoryOwner.login>-<headRefName>` or `<headRepositoryOwner.login>/<headRefName>`, ask
+whether it is the PR's branch under another name or a separate branch on top of it. Leave it out if
+it is separate. Ask this about the current branch too, even when no target was given: if it turns
+out to be separate, the PR found is its parent's, and it has no PR of its own.
+
+If the current branch is the PR's by either test, it is the target, and there is nothing to switch.
+Otherwise take the branch with the skill's own name, then one that tracks the head. If several track
+it, ask which. If there is none, step 1 creates one under the skill's own name.
+
+With no target and no PR, the current branch is the target. A branch named as the target with no PR
+has no `headRefName`, so `<local branch>` is the branch named. If no local branch has that name,
+look for it on the remotes, as below.
 
 Switch in place, not into a new worktree: the work that follows happens in this checkout, and a
 branch another worktree holds can't be checked out here. First check that leaving the current
@@ -82,7 +109,6 @@ branch can't strand or mix up work. Each command below prints nothing when that 
 `for` loop and the `grep` also exit non-zero then, which is the passing case, not an error:
 
 ```bash
-git fetch --prune --all                      # first: see below
 git log --oneline HEAD --not --remotes       # commits that are on no remote
 git status --porcelain
 for f in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD sequencer rebase-merge rebase-apply BISECT_LOG; do
@@ -91,18 +117,11 @@ done
 git worktree list --porcelain | grep -x -B2 "branch refs/heads/<local branch>"
 ```
 
-The fetch has to come first, and it has to cover every remote. `--not --remotes` reads the
-remote-tracking refs of all of them as they are locally, and a stale ref for a branch already
-deleted on GitHub would vouch for commits that are now only on this computer. On a fork checkout
-the branch you are leaving was probably pushed to `origin` while `<remote>` is `upstream`, so
-fetching `<remote>` alone leaves exactly the stale ref that matters. If a remote can't be fetched,
-say which: its refs can't be trusted for this check.
-
-**A branch with no PR that isn't local** is looked for on the remotes now, after the fetch. The
-command exits 0 whether or not anything matches, so read its output, not its status. One match is
-the `<head ref>` that step 1 tracks. Run the tracking-branch lookup above again with it: a local
-branch that already tracks it under another name is `<local branch>`, as for a PR. With more than
-one match, ask which. With none, stop: there is no such branch. Say that the fetch was the only
+**A branch with no PR that isn't local** is looked for on the remotes. The command exits 0 whether
+or not anything matches, so read its output, not its status. One match is the `<head ref>` that step
+1 tracks. Run the candidate lookup above with it, the branch's name standing in for `<headRefName>`:
+a local branch that already tracks it under another name is `<local branch>`, as for a PR. With more
+than one match, ask which. With none, stop: there is no such branch. Say that the fetch was the only
 thing that changed anything, and name any remote branch with a similar name, since a typo is the
 likeliest cause.
 
@@ -164,9 +183,8 @@ git rev-parse HEAD                                 # note it as <start>, before 
 git fetch --prune <remote>                         # and <head remote>, if it differs
 ```
 
-Always run the first line. Run the fetch too, unless step 0 decided to switch: its
-`git fetch --prune --all` has then fetched both already. The exception is a fork's remote added
-after that fetch, which needs fetching now, or `<head ref>` won't exist for the switch below.
+The fetch repeats step 0's on purpose: a fork's remote may have been added since, and step 4 sends a
+rejected push back to here.
 
 Shell variables don't survive between commands, so write `<start>` down and substitute it
 literally. Step 4 diffs against it. When step 0 decided to switch, `<start>` is the branch you are
@@ -204,9 +222,10 @@ git rev-list --left-right --count HEAD...<head ref>    # prints "<ours> <theirs>
 - `<head ref>` is unknown after the fetch: the PR's branch is gone from its remote. Stop and ask.
 
 The upstream only matters for what plain `git pull` and `git push` do later. If `@{u}` is unset
-(`fatal: no upstream configured`), set it with `git branch -u <head ref>`. If it names something
-else, leave it, since this skill never reads it, but put it in the report and offer that command:
-changing where the user's own pushes go is their call.
+(`fatal: no upstream configured`), set it with `git branch -u <head ref>`. If it fails with
+`not stored as a remote-tracking branch`, the branch tracks the fork by URL, which works: leave it.
+If it names something else, leave it, since this skill never reads it, but put it in the report and
+offer that command: changing where the user's own pushes go is their call.
 
 With no PR, `<head ref>` is the branch's upstream: the remote branch step 0 found, if it had to
 look, and otherwise `@{u}`. Run the checks above against it. If the branch has no upstream, it has

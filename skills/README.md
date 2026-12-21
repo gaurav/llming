@@ -367,8 +367,11 @@ Naming a PR you aren't on means "work on that next", so the skill switches to it
 stopping to ask. It refuses only when leaving the current branch could strand work on this computer
 (commits on no remote) or carry work across (a dirty tree, an operation in progress). A fork's PR is
 checked out as `<owner>-<branch>`, because a fork's head is often called `main` and under its own
-name would land on, and fast-forward, the local `main`. It switches in place rather than adding a
-worktree, although in this repo that makes the PR's skills live while I'm on it. The next step is
+name would land on, and fast-forward, the local `main`. A local branch that tracks the PR's head
+under another name is reused, but only after asking if it has commits of its own: a branch stacked
+on the PR's with `git checkout -b child origin/parent` has the same upstream, and orienting on the
+parent would push the child's commits into the parent's PR. It switches in place rather than adding
+a worktree, although in this repo that makes the PR's skills live while I'm on it. The next step is
 working on the PR here, and a worktree would hold its branch, so the first `git switch` here would
 fail.
 
