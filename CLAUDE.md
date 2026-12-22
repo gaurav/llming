@@ -146,15 +146,19 @@ lines to add instead.
 ## Checking this machine's CLAUDE.md and vimrc
 
 **Once per session in this repository, before the first commit, run this from the repository
-root.** It prints nothing when they match this checkout, so say something only when it does:
+root.** It prints nothing when they match this checkout or `main`, so say something only when it
+does:
 
 ```bash
-cmp -s settings/claude-code/user-CLAUDE.md ~/.claude/CLAUDE.md \
+matches() {  # <repo file> <installed file>
+  cmp -s "$1" "$2" || git show "origin/main:$1" 2>/dev/null | cmp -s - "$2"
+}
+matches settings/claude-code/user-CLAUDE.md ~/.claude/CLAUDE.md \
   || echo "~/.claude/CLAUDE.md is missing or differs from settings/claude-code/user-CLAUDE.md"
 # Vim loads only the first of these that exists.
 for v in ~/.vimrc ~/.vim/vimrc "${XDG_CONFIG_HOME:-$HOME/.config}/vim/vimrc"; do
   if [ -e "$v" ]; then
-    cmp -s settings/vim/vimrc "$v" || echo "$v, which Vim loads, differs from settings/vim/vimrc"
+    matches settings/vim/vimrc "$v" || echo "$v, which Vim loads, differs from settings/vim/vimrc"
     break
   fi
 done
@@ -165,5 +169,12 @@ agents edit it in place. The vimrc is checked whichever file Vim loads, since a 
 hides an installed `~/.vim/vimrc` without a word; a machine with none of the three has no config to
 compare. Everything else is left out on purpose, the status line and Terminal profiles included: a
 machine may keep its own version of those, so they are compared only when that tool is being
-changed, as `settings/CLAUDE.md` describes. For a line the check prints, ask which way it should go,
-as for any other copy.
+changed, as `settings/CLAUDE.md` describes.
+
+A copy that matches `main` but not this checkout is fine: the branch is behind `main`, or has a
+change that hasn't been installed yet. Asking which way that should go would invite copying a stale
+file over a newer one.
+
+For a line the check prints, diff the installed file against `main`'s version as well as this
+checkout's, since the branch may be behind here too. Then ask which way it should go, as for any
+other copy.
