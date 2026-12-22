@@ -76,3 +76,7 @@ user agents or headers, and don't send a proxy in your place. A proxy is fine fo
 reading (news coverage, mirrors, discussion threads) from sites that don't turn scripts away, where
 saving each page by hand is tedious and nothing read there decides anything on its own. If a fact
 read that way comes to decide something, read it again from the site or a browser save first.
+
+GitHub's SSH sometimes drops connections: a push has both failed silently and succeeded while the
+check after it timed out. Confirm each push against the remote (`git ls-remote`) rather than
+trusting the exit status.
