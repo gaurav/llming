@@ -18,9 +18,19 @@ its files (a switch, pull, merge, rebase or reset). If it shows changes you didn
 ask rather than stash them, discard them or carry them onto another branch. A pull or rebase stashes
 them without asking, because I have `rebase.autoStash` on, and can leave conflict markers in them
 and still exit 0. Commit your own changes to the branch they belong to first, or ask if they aren't
-ready: they would follow you to the next one. `git status` doesn't list ignored files, and a plain
-switch silently overwrites one that the other branch tracks, so use
-`git switch --no-overwrite-ignore`, and stop and ask if it refuses.
+ready: they would follow you to the next one.
+
+`git status` doesn't list ignored files, and Git silently overwrites one that the other side tracks.
+Use `git switch --no-overwrite-ignore`, which refuses instead. A merge, pull, rebase or reset has no
+option that does, so fetch first and run this from the top of the repository, where `<other>` is the
+commit you are about to bring in. It prints the ignored files that would be replaced:
+
+```bash
+comm -12 <(git ls-tree -r --name-only <other> | sort) \
+         <(git ls-files --others --ignored --exclude-standard | sort)
+```
+
+If the switch refuses or this prints anything, stop and ask: it may be the only copy.
 
 Use a `git worktree` instead when a repo's own `CLAUDE.md` or `AGENTS.md` asks for one, when a skill
 asks for a temporary one (remove it afterwards), when another agent may be working in the same
