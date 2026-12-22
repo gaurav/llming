@@ -177,7 +177,8 @@ file over a newer one.
 
 For a line the check prints, diff the installed file against `main`'s version as well as this
 checkout's, since the branch may be behind here too. Then ask which way it should go, as for any
-other copy.
+other copy. If it is to be committed, read the file first for anything private, as
+`settings/CLAUDE.md` describes: this repository is public.
 
 If the answer is to keep a difference on this machine only, save the differing lines to memory as
 accepted. Before asking about a difference, look for it there, and ask only about lines that aren't
