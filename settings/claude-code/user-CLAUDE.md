@@ -35,10 +35,13 @@ If the switch refuses or this prints anything, stop and ask: it may be the only 
 Use a `git worktree` instead when a repo's own `CLAUDE.md` or `AGENTS.md` asks for one, when a skill
 asks for a temporary one (remove it afterwards), when another agent may be working in the same
 checkout (you are a background or scheduled session of your own, a subagent you started is still
-running, or I've said one is), or for a big, radical change you want kept apart. If you are a
-subagent, stay in the checkout you were given, and don't switch its branch or make a worktree unless
-your prompt or a skill you were told to run says to: whoever started you is looking for your work
-there.
+running, or I've said one is), or for a big, radical change you want kept apart.
+
+If you are a subagent, stay in the checkout and on the branch you were given, even where a repo's
+instructions ask for a worktree: whoever started you is looking for your work there. Switch or make
+a worktree only if your prompt or a skill you were told to run says which to do. If the task needs
+another branch and neither does, stop and report that instead of choosing. When you start a subagent
+on work that belongs on another branch, make the worktree yourself and give it that path.
 
 An approach that was tried and failed belongs in the commit messages and, if someone is likely to
 try it again, also in the code or docs, so they don't go the same wrong way. In the code or docs,
