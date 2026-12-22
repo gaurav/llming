@@ -13,7 +13,10 @@ it ready, so never run `gh pr ready`.
 
 Work in the checkout you were started in, switching branches there as needed, even while I have a
 dev server running from it: a server that misbehaves for a minute is less trouble than a second
-checkout. I may be editing in that checkout too, so run `git status` before anything that rewrites
+checkout. Whenever you have switched, name the branch you left and the one now checked out, in your
+final message and any time you stop to ask: otherwise I may commit to the wrong one.
+
+I may be editing in that checkout too, so run `git status` before anything that rewrites
 its files (a switch, pull, merge, rebase or reset). If it shows changes you didn't make, stop and
 ask rather than stash them, discard them or carry them onto another branch. A pull or rebase stashes
 them without asking, because I have `rebase.autoStash` on, and can leave conflict markers in them
