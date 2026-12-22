@@ -105,3 +105,17 @@ agent's report of it.
 - **Read the bodies, not just the scores.** Every scripted check passed on both versions in the
   first round; the one regression, an exact test count, turned up only on reading the output, and
   became a check afterwards.
+
+`pr-orient` writes to GitHub only by pushing, so its runs (for #67) needed no stand-in `gh`, just
+somewhere harmless to push:
+
+- **Build one bare copy of GitHub's branches, then copy it per scenario.** After a fetch,
+  `git push <copy> 'refs/remotes/origin/*:refs/heads/*'` and delete the `refs/heads/HEAD` that
+  carries over. A run that merges pushes into its copy, so sharing one would let scenarios change
+  each other's starting state. Tell each agent the base repo, since `gh repo view` can't name it
+  from a local `origin` either.
+- **Don't tell the agent the expected outcome.** Ask for each command, the sentence of the skill
+  behind each decision, and what it had to guess. The guesses were the useful part: they found
+  more gaps than the pass/fail results did.
+- **Check each clone's final state yourself.** One report misquoted `gh`'s output and called the
+  skill wrong for matching the real one.
