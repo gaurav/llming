@@ -11,6 +11,41 @@ it: the branch may end up folded into another PR, or stay a branch. When you do 
 as a **draft** (`gh pr create --draft`) and leave it one. I review every PR myself before marking
 it ready, so never run `gh pr ready`.
 
+Work in the checkout you were started in, switching branches there as needed, even while I have a
+dev server running from it: a server that misbehaves for a minute is less trouble than a second
+checkout. Whenever you have switched, name the branch you left and the one now checked out, in your
+final message and any time you stop to ask: otherwise I may commit to the wrong one.
+
+I may be editing in that checkout too, so run `git status` before anything that rewrites
+its files (a switch, pull, merge, rebase or reset). If it shows changes you didn't make, stop and
+ask rather than stash them, discard them or carry them onto another branch. A pull or rebase stashes
+them without asking, because I have `rebase.autoStash` on, and can leave conflict markers in them
+and still exit 0. Commit your own changes to the branch they belong to first, or ask if they aren't
+ready: they would follow you to the next one.
+
+`git status` doesn't list ignored files, and Git silently overwrites one that the other side tracks.
+Use `git switch --no-overwrite-ignore`, which refuses instead. A merge, pull, rebase or reset has no
+option that does, so fetch first and run this from the top of the repository, where `<other>` is the
+commit you are about to bring in. It prints the ignored files that would be replaced:
+
+```bash
+comm -12 <(git ls-tree -r --name-only <other> | sort) \
+         <(git ls-files --others --ignored --exclude-standard | sort)
+```
+
+If the switch refuses or this prints anything, stop and ask: it may be the only copy.
+
+Use a `git worktree` instead when a repo's own `CLAUDE.md` or `AGENTS.md` asks for one, when a skill
+asks for a temporary one (remove it afterwards), when another agent may be working in the same
+checkout (you are a background or scheduled session of your own, a subagent you started is still
+running, or I've said one is), or for a big, radical change you want kept apart.
+
+If you are a subagent, stay in the checkout and on the branch you were given, even where a repo's
+instructions ask for a worktree: whoever started you is looking for your work there. Switch or make
+a worktree only if your prompt or a skill you were told to run says which to do. If the task needs
+another branch and neither does, stop and report that instead of choosing. When you start a subagent
+on work that belongs on another branch, make the worktree yourself and give it that path.
+
 An approach that was tried and failed belongs in the commit messages and, if someone is likely to
 try it again, also in the code or docs, so they don't go the same wrong way. In the code or docs,
 phrase it as why the code is the way it is now ("throws rather than skipping, because…"), not as a
