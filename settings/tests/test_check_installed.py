@@ -3,6 +3,7 @@
 import os
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -88,6 +89,22 @@ def test_failed_fetch_is_reported_and_the_check_still_runs(machine):
     output = machine.check()
     assert "Couldn't fetch" in output
     assert "CLAUDE.md is out of date" in output
+
+
+def test_gives_up_on_a_fetch_that_hangs(machine, tmp_path):
+    # As when a locked password manager's SSH agent never answers a request to sign.
+    ssh, pid = tmp_path / "ssh", tmp_path / "pid"
+    ssh.write_text(f"#!/bin/sh\necho $$ > '{pid}'\nexec sleep 20\n")
+    ssh.chmod(0o755)
+    machine.run("git", "remote", "set-url", "origin", "ssh://example.invalid/repo")
+    machine.env |= {"GIT_SSH_COMMAND": str(ssh), "CHECK_INSTALLED_FETCH_LIMIT": "2"}
+    started = time.monotonic()
+    assert "Couldn't fetch" in machine.check()
+    assert time.monotonic() - started < 10
+    with pytest.raises(ProcessLookupError):  # ssh is stopped too, not left waiting
+        for _ in range(20):
+            os.kill(int(pid.read_text()), 0)
+            time.sleep(0.1)
 
 
 def test_leaves_tags_alone(machine):

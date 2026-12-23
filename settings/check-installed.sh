@@ -15,9 +15,25 @@ cd "$(dirname "$0")/.." || exit 1
 # --no-prune-tags because settings/git/gitconfig turns fetch.pruneTags on, which would delete every
 # tag here that hasn't been pushed. --no-tags so that it doesn't add any either.
 #
-# Without a time limit, a dropped connection would hold up the session that is running this.
+# Without a time limit, this could hold up the session that is running it. ssh's ConnectTimeout stops
+# a connection that never opens, but not one that drops later, nor a locked password manager's SSH
+# agent that waits to be unlocked before it signs. So within_limit stops the whole fetch. It is Perl
+# because not every macOS has `timeout`. The fetch gets its own process group so that its ssh is
+# stopped with it, and that group can't read from the terminal, hence GIT_TERMINAL_PROMPT=0.
+within_limit() {  # <seconds> <command...>
+  perl -e '
+    my $limit = shift;
+    defined(my $pid = fork) or exit 1;
+    if (!$pid) { setpgrp; exec @ARGV or exit 127 }
+    $SIG{$_} = sub { kill TERM => -$pid } for qw(ALRM INT TERM HUP);
+    alarm $limit;
+    waitpid $pid, 0;
+    exit($? ? 1 : 0);
+  ' "$@"
+}
 ssh="${GIT_SSH_COMMAND:-$(git config core.sshCommand || echo ssh)}"
-if ! GIT_SSH_COMMAND="$ssh -o ConnectTimeout=10 -o BatchMode=yes" \
+if ! GIT_SSH_COMMAND="$ssh -o ConnectTimeout=10 -o BatchMode=yes" GIT_TERMINAL_PROMPT=0 \
+  within_limit "${CHECK_INSTALLED_FETCH_LIMIT:-30}" \
   git fetch --quiet --no-tags --no-prune-tags origin 2>/dev/null; then
   echo "Couldn't fetch from origin, so this compares with origin/main as last fetched."
 fi
