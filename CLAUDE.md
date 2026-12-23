@@ -145,42 +145,27 @@ lines to add instead.
 
 ## Checking this machine's CLAUDE.md and vimrc
 
-**Once per session in this repository, before the first commit, run this from the repository
-root.** It prints nothing when they match this checkout or `main`, so say something only when it
-does:
+**Once per session in this repository, before the first commit, run
+`bash settings/check-installed.sh`.** It fetches, then compares `~/.claude/CLAUDE.md` and the vimrc
+with `origin/main`, whatever branch is checked out. It prints nothing when they match, so say
+something only when it does. What to do depends on what it says about the file:
 
-```bash
-matches() {  # <repo file> <installed file>
-  cmp -s "$1" "$2" || git show "origin/main:$1" 2>/dev/null | cmp -s - "$2"
-}
-matches settings/claude-code/user-CLAUDE.md ~/.claude/CLAUDE.md \
-  || echo "~/.claude/CLAUDE.md is missing or differs from settings/claude-code/user-CLAUDE.md"
-# Vim loads only the first of these that exists.
-for v in ~/.vimrc ~/.vim/vimrc "${XDG_CONFIG_HOME:-$HOME/.config}/vim/vimrc"; do
-  if [ -e "$v" ]; then
-    matches settings/vim/vimrc "$v" || echo "$v, which Vim loads, differs from settings/vim/vimrc"
-    break
-  fi
-done
-```
-
-`~/.claude/CLAUDE.md` is checked because it can change without my noticing: Claude Code and its
-agents edit it in place. The vimrc is checked whichever file Vim loads, since a stray `~/.vimrc`
-hides an installed `~/.vim/vimrc` without a word; a machine with none of the three has no config to
-compare. Everything else is left out on purpose, the status line and Terminal profiles included: a
-machine may keep its own version of those, so they are compared only when that tool is being
-changed, as `settings/CLAUDE.md` describes.
-
-A copy that matches `main` but not this checkout is fine: the branch is behind `main`, or has a
-change that hasn't been installed yet. Asking which way that should go would invite copying a stale
-file over a newer one.
-
-For a line the check prints, diff the installed file against `main`'s version as well as this
-checkout's, since the branch may be behind here too. Then ask which way it should go, as for any
-other copy. If it is to be committed, read the file first for anything private, as
-`settings/CLAUDE.md` describes: this repository is public.
+- **Out of date:** offer to install `origin/main`'s version
+  (`git show origin/main:<file> > <installed copy>`). The checkout's may be older still.
+- **On a branch but not in `origin/main`:** usually nothing, since it was installed from a branch
+  that hasn't merged. If that branch's PR has merged or closed, ask whether to install
+  `origin/main`'s version.
+- **Edited on this machine:** diff it against `git show origin/main:<file>` and ask which way it
+  should go, as for any other copy. If it is to be committed, read the file first for anything
+  private, as `settings/CLAUDE.md` describes: this repository is public.
 
 If the answer is to keep a difference on this machine only, save the differing lines to memory as
 accepted. Before asking about a difference, look for it there, and ask only about lines that aren't
 accepted already. Otherwise the same question comes up every session, and a real change gets waved
 through with it.
+
+`~/.claude/CLAUDE.md` is checked because it can change without my noticing: Claude Code and its
+agents edit it in place. The vimrc is checked because a stray `~/.vimrc` hides an installed
+`~/.vim/vimrc` without a word. Everything else is left out on purpose, the status line and Terminal
+profiles included: a machine may keep its own version of those, so they are compared only when that
+tool is being changed, as `settings/CLAUDE.md` describes.
