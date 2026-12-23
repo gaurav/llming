@@ -160,9 +160,15 @@ something only when it does. What to do depends on what it says about the file:
   private, as `settings/CLAUDE.md` describes: this repository is public.
 
 If the answer is to keep a difference on this machine only, save the differing lines to memory as
-accepted. Before asking about a difference, look for it there, and ask only about lines that aren't
-accepted already. Otherwise the same question comes up every session, and a real change gets waved
-through with it.
+accepted, all in one memory named `accepted-setting-differences`. Before asking about a difference,
+look for it there, and ask only about lines that aren't accepted already. Otherwise the same
+question comes up every session, and a real change gets waved through with it.
+
+When I ask to forget those, delete that memory and its line in `MEMORY.md`, run the check again, and
+ask about every difference afresh. When I ask to install the repository's version over a copy, first
+show me the lines that only the installed copy has, and ask which to keep. Afterwards, remove from
+the memory any line that is no longer in the installed copy. `settings/README.md` tells me about
+both.
 
 `~/.claude/CLAUDE.md` is checked because it can change without my noticing: Claude Code and its
 agents edit it in place. The vimrc is checked because a stray `~/.vimrc` hides an installed
