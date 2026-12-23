@@ -158,6 +158,9 @@ something only when it does. What to do depends on what it says about the file:
 - **Edited on this machine:** diff it against `git show origin/main:<file>` and ask which way it
   should go, as for any other copy. If it is to be committed, read the file first for anything
   private, as `settings/CLAUDE.md` describes: this repository is public.
+- **`~/.vimrc` hides `~/.vim/vimrc`:** show me what is in `~/.vimrc`, and offer to move it out of
+  the way (rename it, don't delete it). It's a stray, not a copy of ours, so don't commit it or
+  install over it. Any line in it worth keeping goes into `~/.vim/vimrc`.
 
 If the answer is to keep a difference on this machine only, save the differing lines to memory as
 accepted, all in one memory named `accepted-setting-differences`. Before asking about a difference,

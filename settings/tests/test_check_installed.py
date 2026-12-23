@@ -153,8 +153,23 @@ def test_missing_claude_md_is_reported_but_a_missing_vimrc_is_not(machine):
 def test_checks_the_vimrc_vim_loads(machine):
     machine.install(".config/vim/vimrc", "other\n")
     assert machine.check() == ""  # hidden by ~/.vim/vimrc, which matches
-    machine.install(".vimrc", "stray\n")
-    assert "/.vimrc was edited on this machine" in machine.check()
-    (machine.home / ".vimrc").unlink()
     (machine.home / ".vim/vimrc").unlink()
     assert "/.config/vim/vimrc was edited on this machine" in machine.check()
+    machine.install(".vimrc", "stray\n")
+    assert "/.vimrc was edited on this machine" in machine.check()
+
+
+def test_stray_vimrc_hiding_the_installed_one(machine):
+    machine.install(".vimrc", "stray\n")
+    output = machine.check()
+    assert "/.vimrc hides" in output
+    assert "edited" not in output  # the installed copy matches, and the stray isn't a copy
+    machine.install(".vim/vimrc", "changed\n")
+    output = machine.check()
+    assert "/.vimrc hides" in output
+    assert "/.vim/vimrc was edited on this machine" in output
+
+
+def test_vimrc_linked_to_the_installed_one_hides_nothing(machine):
+    (machine.home / ".vimrc").symlink_to(machine.home / ".vim/vimrc")
+    assert machine.check() == ""

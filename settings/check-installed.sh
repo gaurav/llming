@@ -76,11 +76,17 @@ else
   echo "$HOME/.claude/CLAUDE.md is missing: settings/claude-code/user-CLAUDE.md isn't installed."
 fi
 
-# Vim loads only the first of these that exists, so a stray ~/.vimrc hides an installed
-# ~/.vim/vimrc. A machine with none of them has no config to compare.
-for vimrc in ~/.vimrc ~/.vim/vimrc "${XDG_CONFIG_HOME:-$HOME/.config}/vim/vimrc"; do
-  if [ -e "$vimrc" ]; then
-    check settings/vim/vimrc "$vimrc"
-    break
-  fi
-done
+# Vim loads only the first of these that exists. ~/.vim/vimrc is where settings/vim/README.md
+# installs ours, so a ~/.vimrc beside it is a stray that hides it, not an edited copy: say so, and
+# compare the installed one. A machine with none of them has no config to compare.
+if [ -e ~/.vimrc ] && [ -e ~/.vim/vimrc ] && ! [ ~/.vimrc -ef ~/.vim/vimrc ]; then
+  echo "$HOME/.vimrc hides $HOME/.vim/vimrc: Vim loads only the first."
+  check settings/vim/vimrc ~/.vim/vimrc
+else
+  for vimrc in ~/.vimrc ~/.vim/vimrc "${XDG_CONFIG_HOME:-$HOME/.config}/vim/vimrc"; do
+    if [ -e "$vimrc" ]; then
+      check settings/vim/vimrc "$vimrc"
+      break
+    fi
+  done
+fi
