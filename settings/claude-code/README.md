@@ -12,11 +12,12 @@ My [Claude Code](https://claude.com/claude-code) setup, in two files and one set
   closed PR for anything a commit message can't hold; leave merging a PR to me, after a human has
   reviewed it; never open a file holding a secret, which would mean rotating it; when my password
   manager's SSH agent locks while the computer sleeps and commit signing or a push fails, wait for
-  me rather than making unsigned commits or switching to HTTPS; and read a page I will act on from
-  the site or my browser save, never through a fetch proxy. Because I work on several computers,
-  Claude Code also treats anything not pushed (a gitignored folder, a scratch directory, an
-  installed setting) and its own memory as missing from the others. When we wrap up, it records in
-  the repository everything I'd need to carry on elsewhere and pushes it to the working branch,
+  me rather than making unsigned commits or switching to HTTPS; confirm each push against the
+  remote, since a dropped connection can make the exit status wrong; and read a page I will act on
+  from the site or my browser save, never through a fetch proxy. Because I work on several
+  computers, Claude Code also treats anything not pushed (a gitignored folder, a scratch directory,
+  an installed setting) and its own memory as missing from the others. When we wrap up, it records
+  in the repository everything I'd need to carry on elsewhere and pushes it to the working branch,
   never the default one: what was done in commit messages, what is left in the PR description, an
   issue for anything longer, and no progress notes in a README or `CLAUDE.md`. A fact true on only
   one computer stays in its memory, or is told to me where memory can't be written. It writes every

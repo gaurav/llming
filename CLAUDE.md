@@ -142,3 +142,39 @@ recreated **without** the config file. Not every machine uses the same tools, so
 the preferences themselves in plain words. The config file is one way of expressing those
 preferences. Edits to a machine's startup files (`~/.zshrc`) are not committed: the README shows the
 lines to add instead.
+
+## Checking this machine's CLAUDE.md and vimrc
+
+**Once per session in this repository, before the first commit, run
+`bash settings/check-installed.sh`.** It fetches, then compares `~/.claude/CLAUDE.md` and the vimrc
+with `origin/main`, whatever branch is checked out. It prints nothing when they match, so say
+something only when it does. What to do depends on what it says about the file:
+
+- **Out of date:** offer to install `origin/main`'s version
+  (`git show origin/main:<file> > <installed copy>`). The checkout's may be older still.
+- **On a branch but not in `origin/main`:** usually nothing, since it was installed from a branch
+  that hasn't merged. If that branch's PR has merged or closed, ask whether to install
+  `origin/main`'s version.
+- **Edited on this machine:** diff it against `git show origin/main:<file>` and ask which way it
+  should go, as for any other copy. If it is to be committed, read the file first for anything
+  private, as `settings/CLAUDE.md` describes: this repository is public.
+- **`~/.vimrc` hides `~/.vim/vimrc`:** show me what is in `~/.vimrc`, and offer to move it out of
+  the way (rename it, don't delete it). It's a stray, not a copy of ours, so don't commit it or
+  install over it. Any line in it worth keeping goes into `~/.vim/vimrc`.
+
+If the answer is to keep a difference on this machine only, save the differing lines to memory as
+accepted, all in one memory named `accepted-setting-differences`. Before asking about a difference,
+look for it there, and ask only about lines that aren't accepted already. Otherwise the same
+question comes up every session, and a real change gets waved through with it.
+
+When I ask to forget those, delete that memory and its line in `MEMORY.md`, run the check again, and
+ask about every difference afresh. When I ask to install the repository's version over a copy, first
+show me the lines that only the installed copy has, and ask which to keep. Afterwards, remove from
+the memory any line that is no longer in the installed copy. `settings/README.md` tells me about
+both.
+
+`~/.claude/CLAUDE.md` is checked because it can change without my noticing: Claude Code and its
+agents edit it in place. The vimrc is checked because a stray `~/.vimrc` hides an installed
+`~/.vim/vimrc` without a word. Everything else is left out on purpose, the status line and Terminal
+profiles included: a machine may keep its own version of those, so they are compared only when that
+tool is being changed, as `settings/CLAUDE.md` describes.
