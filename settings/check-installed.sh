@@ -12,10 +12,13 @@
 
 cd "$(dirname "$0")/.." || exit 1
 
+# --no-prune-tags because settings/git/gitconfig turns fetch.pruneTags on, which would delete every
+# tag here that hasn't been pushed. --no-tags so that it doesn't add any either.
+#
 # Without a time limit, a dropped connection would hold up the session that is running this.
 ssh="${GIT_SSH_COMMAND:-$(git config core.sshCommand || echo ssh)}"
 if ! GIT_SSH_COMMAND="$ssh -o ConnectTimeout=10 -o BatchMode=yes" \
-  git fetch --quiet origin 2>/dev/null; then
+  git fetch --quiet --no-tags --no-prune-tags origin 2>/dev/null; then
   echo "Couldn't fetch from origin, so this compares with origin/main as last fetched."
 fi
 if ! git rev-parse --quiet --verify origin/main >/dev/null; then

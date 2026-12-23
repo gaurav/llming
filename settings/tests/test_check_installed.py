@@ -90,6 +90,18 @@ def test_failed_fetch_is_reported_and_the_check_still_runs(machine):
     assert "CLAUDE.md is out of date" in output
 
 
+def test_leaves_tags_alone(machine):
+    # settings/git/gitconfig turns these on; the remote's own setting outranks fetch.pruneTags.
+    for key in ("fetch.prune", "fetch.pruneTags", "remote.origin.pruneTags"):
+        machine.run("git", "config", key, "true")
+    machine.run("git", "tag", "unpushed")
+    machine.run("git", "tag", "elsewhere")
+    machine.run("git", "push", "-q", "origin", "elsewhere")
+    machine.run("git", "tag", "-d", "elsewhere")
+    assert machine.check() == ""
+    assert machine.run("git", "tag").split() == ["unpushed"]
+
+
 def test_names_the_branch_an_installed_version_came_from(machine):
     machine.run("git", "checkout", "-q", "-b", "feature")
     machine.commit("from feature\n")
