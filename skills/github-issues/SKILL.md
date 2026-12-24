@@ -78,6 +78,13 @@ Never edit the body or the title. Not when the repository belongs to the user, n
 rights, not when the correction is obviously right. Leave a comment instead. Closing it is
 restricted too — see *Closing an issue*.
 
+One exception, and only where the repository's own docs set it out: a block of tests that a harness
+reads only from issue descriptions may be appended to someone else's issue, because a test in a
+comment never runs. Babel's BabelTests are the case (`docs/Triage.md`, "Tests added to someone
+else's issue"). Follow that repository's rule for the wording. Append below a `---` line, preceded
+by a blank line, and say who added it; change nothing above the line, and correct the block later by
+editing it in place. Anything else you want to add to someone else's issue is still a comment.
+
 Triage is fine: labels, assignees, the milestone, the project. It is what write access is for, it
 is easy to undo, and it shows in the issue's timeline, so an author who thinks their bug has been
 filed as unimportant can see that and say so. Reopening is fine on the same grounds, for an issue
