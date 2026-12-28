@@ -85,6 +85,22 @@ else's issue"). Follow that repository's rule for the wording. Append below a `-
 by a blank line, and say who added it; change nothing above the line, and correct the block later by
 editing it in place. Anything else you want to add to someone else's issue is still a comment.
 
+`gh issue edit` replaces the whole body, so sending back a copy read earlier undoes any edit the
+author has made since. Whether adding the block or correcting it, edit only if the body is still the
+one you started from:
+
+```bash
+gh issue view <N> --repo <owner>/<repo> --json body --jq .body > before.md
+cp before.md after.md    # then add or correct the block in after.md, and nothing else
+gh issue view <N> --repo <owner>/<repo> --json body --jq .body | diff before.md - &&
+  gh issue edit <N> --repo <owner>/<repo> --body-file after.md
+gh issue view <N> --repo <owner>/<repo> --json body --jq .body | diff before.md -
+```
+
+If the first `diff` prints anything, the body has changed and nothing was sent: start again from the
+new one. The last should show only the block. If it shows more, restore the author's text and tell
+the user.
+
 Triage is fine: labels, assignees, the milestone, the project. It is what write access is for, it
 is easy to undo, and it shows in the issue's timeline, so an author who thinks their bug has been
 filed as unimportant can see that and say so. Reopening is fine on the same grounds, for an issue
