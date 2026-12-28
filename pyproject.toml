@@ -13,6 +13,12 @@ dev = ["pytest", "click", "requests", "tqdm", "icalendar", "recurring-ical-event
 [tool.uv]
 package = false
 
+[tool.pytest.ini_options]
+# data/ is gitignored scratch space, and a clone of this repo left in it has test files with the same
+# names as the real ones, which stops pytest with "import file mismatch". Setting this replaces
+# pytest's defaults, so they are repeated after it.
+norecursedirs = ["data", "*.egg", ".*", "_darcs", "build", "CVS", "dist", "node_modules", "venv", "{arch}"]
+
 [tool.rumdl]
 # Prose here wraps at 100, not rumdl's default 80. Frontmatter is exempt already, which is what
 # matters — a SKILL.md `description:` is trigger text for an agent and has to be one line.
