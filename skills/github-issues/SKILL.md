@@ -86,8 +86,9 @@ what to add and how. If there is no rule, comment instead. Whatever else it says
 
 - **Their words stay exactly as they wrote them,** apart from a change the rule itself names, such
   as fixing a test that can't run. Change only that, and say what you changed and why in a comment.
-  If you have misunderstood the report, any other edit replaces a correct one with a wrong one under
-  their name.
+  If you have misunderstood the report, any edit to their words, even one the rule names, replaces a
+  correct report with a wrong one under their name. So be sure the test is what's broken: one that
+  runs and fails may be showing the very bug they reported. If you aren't sure, comment instead.
 - **Don't overwrite an edit made meanwhile.** `gh issue edit` replaces the whole body, so fetch it
   again just before editing, and stop if it has changed since you read it. Stop too if either fetch
   failed: two failures both give an empty body, which looks like a match.
