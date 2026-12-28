@@ -82,13 +82,20 @@ One exception, and only where the project's own docs allow it: some test harness
 from an issue's description, so a test in a comment never runs. Look for the rule in the repository
 the *issue* is in, which may not be the one you are working in, or in the harness's docs: search
 `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md` and `docs/` for "someone else's issue". Follow it for
-what to add and how. If there is no rule, comment instead. Whatever it says:
+what to add and how. If there is no rule, comment instead. Whatever else it says:
 
-- **Their words stay exactly as they wrote them.** If you have misunderstood the report, an edit
-  replaces a correct one with a wrong one under their name. `gh issue edit` replaces the whole body,
-  so fetch it again just before editing, and stop if it has changed since you read it.
-- **Don't put back what someone removed.** Check the issue's edit history first (`userContentEdits`
-  in GitHub's GraphQL API). If an earlier addition is gone, file an issue of your own and link it.
+- **Their words stay exactly as they wrote them,** apart from a change the rule itself names, such
+  as fixing a test that can't run. Change only that, and say what you changed and why in a comment.
+  If you have misunderstood the report, any edit to their words, even one the rule names, replaces a
+  correct report with a wrong one under their name. So be sure the test is what's broken: one that
+  runs and fails may be showing the very bug they reported. If you aren't sure, comment instead.
+- **Don't overwrite an edit made meanwhile.** `gh issue edit` replaces the whole body, so fetch it
+  again just before editing, and stop if it has changed since you read it. Stop too if either fetch
+  failed: two failures both give an empty body, which looks like a match.
+- **Don't redo what someone undid.** Check the issue's edit history first (`userContentEdits` in
+  GitHub's GraphQL API). If an earlier addition is gone, file an issue of your own and link it. If
+  an earlier change to their words was reversed, leave their version alone and comment instead, even
+  if the rule names that change.
 
 Triage is fine: labels, assignees, the milestone, the project. It is what write access is for, it
 is easy to undo, and it shows in the issue's timeline, so an author who thinks their bug has been
