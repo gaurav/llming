@@ -8,9 +8,18 @@ on:
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest Python that pyproject.toml's requires-python allows, which catches a script using
+        # something newer, and a recent one, which catches use of something since removed. Without a
+        # version here, uv uses whichever Python the runner image has.
+        python-version: ["3.9", "3.14"]
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ matrix.python-version }}
       # Same command as locally, from the root, so it runs every script's tests with the dependencies
       # in the root pyproject.toml. A script whose tests import something new has to add it there.
       - run: uv run pytest
