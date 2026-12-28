@@ -92,8 +92,10 @@ what to add and how. If there is no rule, comment instead. Whatever else it says
 - **Don't overwrite an edit made meanwhile.** `gh issue edit` replaces the whole body, so fetch it
   again just before editing, and stop if it has changed since you read it. Stop too if either fetch
   failed: two failures both give an empty body, which looks like a match.
-- **Don't put back what someone removed.** Check the issue's edit history first (`userContentEdits`
-  in GitHub's GraphQL API). If an earlier addition is gone, file an issue of your own and link it.
+- **Don't redo what someone undid.** Check the issue's edit history first (`userContentEdits` in
+  GitHub's GraphQL API). If an earlier addition is gone, file an issue of your own and link it. If
+  an earlier change to their words was reversed, leave their version alone and comment instead, even
+  if the rule names that change.
 
 Triage is fine: labels, assignees, the milestone, the project. It is what write access is for, it
 is easy to undo, and it shows in the issue's timeline, so an author who thinks their bug has been
