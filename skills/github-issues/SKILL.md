@@ -82,11 +82,15 @@ One exception, and only where the project's own docs allow it: some test harness
 from an issue's description, so a test in a comment never runs. Look for the rule in the repository
 the *issue* is in, which may not be the one you are working in, or in the harness's docs: search
 `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md` and `docs/` for "someone else's issue". Follow it for
-what to add and how. If there is no rule, comment instead. Whatever it says:
+what to add and how. If there is no rule, comment instead. Whatever else it says:
 
-- **Their words stay exactly as they wrote them.** If you have misunderstood the report, an edit
-  replaces a correct one with a wrong one under their name. `gh issue edit` replaces the whole body,
-  so fetch it again just before editing, and stop if it has changed since you read it.
+- **Their words stay exactly as they wrote them,** apart from a change the rule itself names, such
+  as fixing a test that can't run. Change only that, and say what you changed and why in a comment.
+  If you have misunderstood the report, any other edit replaces a correct one with a wrong one under
+  their name.
+- **Don't overwrite an edit made meanwhile.** `gh issue edit` replaces the whole body, so fetch it
+  again just before editing, and stop if it has changed since you read it. Stop too if either fetch
+  failed: two failures both give an empty body, which looks like a match.
 - **Don't put back what someone removed.** Check the issue's edit history first (`userContentEdits`
   in GitHub's GraphQL API). If an earlier addition is gone, file an issue of your own and link it.
 
