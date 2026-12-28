@@ -1,0 +1,16 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      # Same command as locally, from the root, so it runs every script's tests with the dependencies
+      # in the root pyproject.toml. A script whose tests import something new has to add it there.
+      - run: uv run pytest

@@ -64,7 +64,9 @@ four should be readable in a couple of minutes, whatever else the file goes on t
 Update it whenever the tool's behaviour or CLI changes.
 
 Tests, where a script has them, go in its `tests/` subdirectory. pytest is a dev dependency in the
-root `pyproject.toml`, so `uv run pytest` from the repo root runs everything. Keep test fixtures out
+root `pyproject.toml`, so `uv run pytest` from the repo root runs everything, and CI runs the same
+command on every push to `main` and every pull request. Anything a test imports has to be in that
+file's `dev` group, even if the script declares it in its own PEP 723 header. Keep test fixtures out
 of `data/` — that path is gitignored, and anything a test needs has to be committed.
 
 ## Skills
