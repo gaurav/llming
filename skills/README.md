@@ -88,8 +88,12 @@ Babel's BabelTests run only from an issue's description, never from a comment, s
 was a sub-issue per report that existed only to carry its tests, out of the reporter's sight. How to
 add them is left to the project: other people and agents work on those issues without this skill,
 and a second copy of the rule here would come to disagree with theirs. The skill keeps only what
-holds anywhere, which is that the author's words stay as they are and what someone took out stays
-out.
+holds anywhere, which is that the author's words stay as they are and what someone undid, whether an
+added test or a change to their words, stays undone. The first of those gives way to a change the
+project's rule names, because the harness runs the author's own tests too: one that can't work keeps
+the issue failing for good, whatever is added below it. It gives way only when the test is clearly
+what's broken, since a test that fails because the bug is real looks much the same, and "fixing"
+that one makes the issue assert the wrong behaviour under its author's name.
 
 Editing my own issue asks first only when the edit is major — the issue is about something different
 afterwards, or is being split. Minor edits just happen and get reported in a line. The line between
