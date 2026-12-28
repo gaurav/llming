@@ -9,7 +9,24 @@ break a new terminal.
 **Copies drift.** When working on a tool here, compare its installed copy with this repo first. If
 they differ, decide whether the machine's change is worth keeping here, and strip anything
 private (tokens, hostnames, internal tool names, paths) before committing it. `CLAUDE.md` has the
-commands. So far there are five:
+commands.
+
+**Claude Code checks two of them for me**, `~/.claude/CLAUDE.md` and the vimrc, once in each session
+in this repository. When I choose to keep a difference on one machine, it saves that to its memory
+there and stops asking. If it seems to have that wrong:
+
+- **See every difference, whatever it remembers.** `bash settings/check-installed.sh` never reads
+  the memory. For the lines themselves, run
+  `git show origin/main:settings/claude-code/user-CLAUDE.md | diff - ~/.claude/CLAUDE.md`.
+- **Start the choices again.** In a session in this repository, say "Forget the setting differences
+  I've accepted on this machine, and check again". It asks about each one afresh. No settings file
+  changes, so this is the one to try first.
+- **Go back to the repository's version.** Say "Install the repository's `user-CLAUDE.md` here, but
+  show me what would be lost first".
+
+Losing the memory altogether is harmless: it just asks again.
+
+So far there are settings for five tools:
 
 - [`oh-my-posh/`](#shell-prompt-oh-my-posh): my zsh prompt.
 - [`terminal-app/`](#terminalapp-profile): my Terminal.app profile.
