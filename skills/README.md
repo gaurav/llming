@@ -388,6 +388,11 @@ a worktree, although in this repo that makes the PR's skills live while I'm on i
 working on the PR here, and a worktree would hold its branch, so the first `git switch` here would
 fail.
 
+Before merging, it checks whether the base has already done the PR's job. On Babel PR #1349
+(December 2026), 903 commits behind, all three conflicts were with a PR that had merged two weeks
+earlier, did the same thing more broadly and closed the same issue. The right next step was to
+close the PR, not to merge into it, and the closed issue would have said so before the merge began.
+
 Four details that are easy to get wrong by hand, and so are spelled out:
 
 - **It merges the PR's base, not `main`.** A stacked PR merging `main` drags in everything the PR

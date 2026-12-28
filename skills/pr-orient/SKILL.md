@@ -300,6 +300,33 @@ git worktree list --porcelain | grep -x "branch refs/heads/<base>"   # is it che
 
 ## Step 3 — Preview, then merge the base
 
+**First, check that `<base>` hasn't already done this PR's job.** The longer a PR has waited, the
+likelier that another one did the same work, and then resolving its conflicts is wasted. A closed
+issue is the cheapest sign. This lists the issues the PR closes that are already closed, and the PRs
+that closed them:
+
+```bash
+gh pr view <number> --repo <base repo> --json closingIssuesReferences \
+    --jq '.closingIssuesReferences[].url' |
+  while read -r issue; do
+    gh issue view "$issue" --json url,state,stateReason,closedByPullRequestsReferences --jq '
+      select(.state == "CLOSED")
+      | [.url, .stateReason, (.closedByPullRequestsReferences[].url)] | join(" ")'
+  done
+```
+
+It prints nothing for a PR with no such issue. The list can include this PR itself, so ignore that
+one. Conflicts are the other sign: below, look for an incoming PR on the conflicted files whose
+title describes what this one does.
+
+Neither is proof, since a PR can close an issue and leave part of it undone. Read the other PR, and
+compare what this one adds with what `<base>` has now. If this PR still adds something substantial,
+carry on, and say in the report which part is still needed. If little or nothing is left, **stop
+before merging**, or run `git merge --abort` if you had started. Say what `<base>` already covers,
+list anything this PR has that it doesn't, and recommend closing this PR with a comment naming the
+one that replaced it, with the leftovers on a new branch from `<remote>/<base>`. Closing it is the
+user's call.
+
 ```bash
 git merge-base --is-ancestor <remote>/<base> HEAD && echo "already contains <base>"
 git rev-list --count HEAD..<remote>/<base>                      # how far behind
