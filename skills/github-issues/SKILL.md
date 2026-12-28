@@ -78,28 +78,17 @@ Never edit the body or the title. Not when the repository belongs to the user, n
 rights, not when the correction is obviously right. Leave a comment instead. Closing it is
 restricted too — see *Closing an issue*.
 
-One exception, and only where the repository's own docs set it out: a block of tests that a harness
-reads only from issue descriptions may be appended to someone else's issue, because a test in a
-comment never runs. Babel's BabelTests are the case (`docs/Triage.md`, "Tests added to someone
-else's issue"). Follow that repository's rule for the wording. Append below a `---` line, preceded
-by a blank line, and say who added it; change nothing above the line, and correct the block later by
-editing it in place. Anything else you want to add to someone else's issue is still a comment.
+One exception, and only where the project's own docs allow it: some test harnesses read tests only
+from an issue's description, so a test in a comment never runs. Look for the rule in the repository
+the *issue* is in, which may not be the one you are working in, or in the harness's docs: search
+`AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md` and `docs/` for "someone else's issue". Follow it for
+what to add and how. If there is no rule, comment instead. Whatever it says:
 
-`gh issue edit` replaces the whole body, so sending back a copy read earlier undoes any edit the
-author has made since. Whether adding the block or correcting it, edit only if the body is still the
-one you started from:
-
-```bash
-gh issue view <N> --repo <owner>/<repo> --json body --jq .body > before.md
-cp before.md after.md    # then add or correct the block in after.md, and nothing else
-gh issue view <N> --repo <owner>/<repo> --json body --jq .body | diff before.md - &&
-  gh issue edit <N> --repo <owner>/<repo> --body-file after.md
-gh issue view <N> --repo <owner>/<repo> --json body --jq .body | diff before.md -
-```
-
-If the first `diff` prints anything, the body has changed and nothing was sent: start again from the
-new one. The last should show only the block. If it shows more, restore the author's text and tell
-the user.
+- **Their words stay exactly as they wrote them.** If you have misunderstood the report, an edit
+  replaces a correct one with a wrong one under their name. `gh issue edit` replaces the whole body,
+  so fetch it again just before editing, and stop if it has changed since you read it.
+- **Don't put back what someone removed.** Check the issue's edit history first (`userContentEdits`
+  in GitHub's GraphQL API). If an earlier addition is gone, file an issue of your own and link it.
 
 Triage is fine: labels, assignees, the milestone, the project. It is what write access is for, it
 is easy to undo, and it shows in the issue's timeline, so an author who thinks their bug has been

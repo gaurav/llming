@@ -83,12 +83,13 @@ better issue stays open whoever wrote it, the other gets a comment suggesting it
 the case is obvious the agent asks me rather than waiting on a comment nobody may answer. One
 escape hatch seemed better than a rule per case.
 
-The one standing exception to "never edit" is a block of tests appended below a `---` line, where
-the repository's own docs allow it. Babel's BabelTests run only from an issue's description, never
-from a comment, so the alternative was a sub-issue per report that existed only to carry its tests,
-and had to be closed with its parent or it went on failing. An appended section leaves the author's
-words untouched and says who added it, which is the point of the rule. Babel's `docs/Triage.md`
-says what the section looks like, and the skill defers to that rather than repeating it.
+The one standing exception to "never edit" is tests, where the project's own docs allow them.
+Babel's BabelTests run only from an issue's description, never from a comment, so the alternative
+was a sub-issue per report that existed only to carry its tests, out of the reporter's sight. How to
+add them is left to the project: other people and agents work on those issues without this skill,
+and a second copy of the rule here would come to disagree with theirs. The skill keeps only what
+holds anywhere, which is that the author's words stay as they are and what someone took out stays
+out.
 
 Editing my own issue asks first only when the edit is major — the issue is about something different
 afterwards, or is being split. Minor edits just happen and get reported in a line. The line between
